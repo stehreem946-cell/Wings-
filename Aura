@@ -1,0 +1,244 @@
+do
+	local Players = game:GetService("Players")
+	local CoreGui = game:GetService("CoreGui")
+	local localPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+
+	auraState = auraState or {
+		enabled = true,
+		orbitalSpeed = 5,
+		heartbeat = 5,
+		auraSize = 4,
+		distance = 5,
+		positionMode = "BACKWARD",
+		crownEnabled = (typeof(isOwnerUser) == "boolean") and isOwnerUser or true,
+		crownSpeed = 5,
+		crownSize = 6,
+		crownHeight = 5,
+		wingsEnabled = true,
+		wingSpeed = 3,
+		wingSize = 1.1,
+	}
+	auraState.wingSpeed = auraState.wingSpeed or 3
+	auraState.wingSize = auraState.wingSize or 1.1
+	auraState.wingsEnabled = (auraState.wingsEnabled ~= nil) and auraState.wingsEnabled or true
+
+	local function getParentContainer()
+		if typeof(gethui) == "function" then
+			local ok, hui = pcall(gethui)
+			if ok and typeof(hui) == "Instance" then return hui end
+		end
+		local okCg, cg = pcall(function() return CoreGui end)
+		if okCg and typeof(cg) == "Instance" then return cg end
+		return localPlayer:WaitForChild("PlayerGui", 10)
+	end
+
+	local uiRoot = getParentContainer()
+	if not uiRoot then return end
+
+	for _, oldName in ipairs({ "HamzaVerticalAuraUI", "HamzaVerticalAuraToggle" }) do
+		local old = uiRoot:FindFirstChild(oldName)
+		if old then pcall(function() old:Destroy() end) end
+	end
+
+	local BG_DARK = Color3.fromRGB(13, 7, 11)
+	local BG_PANEL = Color3.fromRGB(24, 10, 16)
+	local BG_INPUT = Color3.fromRGB(10, 10, 14)
+	local RED_ACCENT = Color3.fromRGB(224, 34, 54)
+	local RED_DARK = Color3.fromRGB(124, 13, 28)
+	local RED_GLOW = Color3.fromRGB(255, 72, 92)
+	local TEXT_LIGHT = Color3.fromRGB(250, 244, 247)
+	local TEXT_MUTED = Color3.fromRGB(182, 158, 170)
+
+	local screenGui = make("ScreenGui", { Name = "HamzaVerticalAuraUI", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, uiRoot)
+	local toggleGui = make("ScreenGui", { Name = "HamzaVerticalAuraToggle", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, uiRoot)
+
+	local openBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(92, 30), Position = UDim2.fromOffset(12, 12), BackgroundColor3 = RED_DARK, Text = "AURA UI", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0, Active = true, Draggable = true }, toggleGui)
+	round(openBtn, 7)
+
+	local mainFrame = makeCtrl("Frame", { Size = UDim2.fromOffset(390, 310), Position = UDim2.new(0.5, -195, 0.5, -155), BackgroundColor3 = BG_DARK, BorderSizePixel = 0, Active = true, Draggable = true }, screenGui)
+	round(mainFrame, 10)
+
+	local topBar = makeCtrl("Frame", { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 0), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, mainFrame)
+	round(topBar, 10)
+	make("TextLabel", { Size = UDim2.new(1, -80, 1, 0), Position = UDim2.fromOffset(12, 0), BackgroundTransparency = 1, Text = "HAMZA VERTICAL AURA HUB", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = RED_GLOW, ZIndex = 6 }, topBar)
+
+	local closeBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 22), Position = UDim2.new(1, -32, 0.5, -11), BackgroundColor3 = RED_ACCENT, Text = "X", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, topBar)
+	round(closeBtn, 6)
+
+	-- Left Vertical Tab Column
+	local verticalTabCol = makeCtrl("ScrollingFrame", { Size = UDim2.new(0, 102, 1, -42), Position = UDim2.fromOffset(6, 38), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.fromOffset(0, 0) }, mainFrame)
+	round(verticalTabCol, 8)
+	local tabLayout = make("UIListLayout", { Padding = UDim.new(0, 6), FillDirection = Enum.FillDirection.Vertical, HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, verticalTabCol)
+	make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) }, verticalTabCol)
+
+	local contentHolder = makeCtrl("Frame", { Size = UDim2.new(1, -116, 1, -42), Position = UDim2.fromOffset(112, 38), BackgroundColor3 = BG_DARK, BorderSizePixel = 0 }, mainFrame)
+	round(contentHolder, 8)
+	local tabButtons, tabPages = {}, {}
+	local tabOrder = { "PULSAR", "CROWN", "WINGS", "ALL / SYNC" }
+
+	local function selectVerticalTab(tabName)
+		for name, page in pairs(tabPages) do
+			page.Visible = (name == tabName)
+		end
+		for name, btn in pairs(tabButtons) do
+			local active = (name == tabName)
+			btn.BackgroundColor3 = active and RED_ACCENT or BG_INPUT
+			btn.TextColor3 = active and Color3.new(1, 1, 1) or TEXT_MUTED
+		end
+	end
+
+	for idx, name in ipairs(tabOrder) do
+		local page = makeCtrl("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.fromOffset(0, 360), Visible = (idx == 1) }, contentHolder)
+		tabPages[name] = page
+
+		local btn = makeCtrl("TextButton", { Size = UDim2.new(1, 0, 0, 36), LayoutOrder = idx, BackgroundColor3 = (idx == 1) and RED_ACCENT or BG_INPUT, Text = name, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = (idx == 1) and Color3.new(1, 1, 1) or TEXT_MUTED, BorderSizePixel = 0 }, verticalTabCol)
+		round(btn, 7)
+		tabButtons[name] = btn
+		onTap(btn, function() selectVerticalTab(name) end)
+	end
+
+	local function makeVertStepper(parent, yPos, title, sub, minV, maxV, stepAmt, getFn, setFn)
+		local row = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 48), Position = UDim2.fromOffset(5, yPos), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, parent)
+		round(row, 8)
+		make("TextLabel", { Size = UDim2.new(0.52, -8, 0, 16), Position = UDim2.fromOffset(8, 5), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = TEXT_LIGHT, ZIndex = 6 }, row)
+		make("TextLabel", { Size = UDim2.new(0.52, -8, 0, 14), Position = UDim2.fromOffset(8, 25), BackgroundTransparency = 1, Text = sub, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamMedium, TextSize = 8, TextColor3 = TEXT_MUTED, ZIndex = 6 }, row)
+
+		local minusBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -106, 0.5, -14), BackgroundColor3 = BG_INPUT, Text = "-", Font = Enum.Font.GothamBlack, TextSize = 15, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, row)
+		round(minusBtn, 6)
+
+		local valBox = makeCtrl("TextBox", { Size = UDim2.fromOffset(40, 28), Position = UDim2.new(1, -72, 0.5, -14), BackgroundColor3 = BG_INPUT, Text = tostring(getFn()), Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = RED_GLOW, ClearTextOnFocus = false, BorderSizePixel = 0 }, row)
+		round(valBox, 6)
+
+		local plusBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -28, 0.5, -14), BackgroundColor3 = BG_INPUT, Text = "+", Font = Enum.Font.GothamBlack, TextSize = 15, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, row)
+		round(plusBtn, 6)
+
+		local function applyVal(v)
+			local num = tonumber(v)
+			local clamped = not num and getFn() or math.clamp(num, minV, maxV)
+			if stepAmt >= 1 then clamped = math.floor(clamped + 0.5) else clamped = math.floor(clamped * 100 + 0.5) / 100 end
+			setFn(clamped)
+			valBox.Text = tostring(clamped)
+		end
+
+		onTap(minusBtn, function() applyVal(getFn() - stepAmt) end)
+		onTap(plusBtn, function() applyVal(getFn() + stepAmt) end)
+		valBox.FocusLost:Connect(function() applyVal(valBox.Text) end)
+		return valBox
+	end
+	-- 1) PULSAR TAB
+	do
+		local pPage = tabPages["PULSAR"]
+		pPage.CanvasSize = UDim2.fromOffset(0, 345)
+		local topCard = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, pPage)
+		round(topCard, 8)
+		make("TextLabel", { Size = UDim2.new(0.6, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "3D PULSAR AURA", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_LIGHT, ZIndex = 6 }, topCard)
+		local pBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -82, 0.5, -13), BackgroundColor3 = auraState.enabled and RED_ACCENT or BG_INPUT, Text = auraState.enabled and "ON" or "OFF", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, topCard)
+		round(pBtn, 6)
+		onTap(pBtn, function()
+			auraState.enabled = not auraState.enabled
+			if typeof(setAuraEnabled) == "function" then setAuraEnabled(auraState.enabled) end
+			pBtn.Text = auraState.enabled and "ON" or "OFF"
+			pBtn.BackgroundColor3 = auraState.enabled and RED_ACCENT or BG_INPUT
+		end)
+
+		makeVertStepper(pPage, 50, "SPEED", "Range: 2 - 15", 2, 15, 1, function() return auraState.orbitalSpeed end, function(v) auraState.orbitalSpeed = v end)
+		makeVertStepper(pPage, 103, "HEARTBEAT", "Range: 2 - 15", 2, 15, 1, function() return auraState.heartbeat end, function(v) auraState.heartbeat = v end)
+		makeVertStepper(pPage, 156, "AURA SIZE", "Range: 2 - 15", 2, 15, 1, function() return auraState.auraSize end, function(v) auraState.auraSize = v end)
+		makeVertStepper(pPage, 209, "CLOSE / FAR", "Range: 2 - 20", 2, 20, 1, function() return auraState.distance end, function(v) auraState.distance = v end)
+
+		local posCard = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 42), Position = UDim2.fromOffset(5, 262), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, pPage)
+		round(posCard, 8)
+		make("TextLabel", { Size = UDim2.new(0.45, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "POSITION", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = TEXT_LIGHT, ZIndex = 6 }, posCard)
+		local posBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(118, 28), Position = UDim2.new(1, -124, 0.5, -14), BackgroundColor3 = RED_DARK, Text = (auraState.positionMode == "HEAD") and "HEAD (UPAR)" or "BACKWARD", Font = Enum.Font.GothamBlack, TextSize = 9, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, posCard)
+		round(posBtn, 6)
+		onTap(posBtn, function()
+			auraState.positionMode = (auraState.positionMode == "BACKWARD") and "HEAD" or "BACKWARD"
+			posBtn.Text = (auraState.positionMode == "HEAD") and "HEAD (UPAR)" or "BACKWARD"
+		end)
+	end
+
+	-- 2) CROWN TAB
+	do
+		local cPage = tabPages["CROWN"]
+		cPage.CanvasSize = UDim2.fromOffset(0, 225)
+		local topCard = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, cPage)
+		round(topCard, 8)
+		make("TextLabel", { Size = UDim2.new(0.6, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "👑 3D ROYAL CROWN", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Color3.fromRGB(255, 224, 115), ZIndex = 6 }, topCard)
+		local cBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -82, 0.5, -13), BackgroundColor3 = auraState.crownEnabled and RED_ACCENT or BG_INPUT, Text = auraState.crownEnabled and "ON" or "OFF", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, topCard)
+		round(cBtn, 6)
+		onTap(cBtn, function()
+			auraState.crownEnabled = not auraState.crownEnabled
+			if typeof(setCrownEnabled) == "function" then setCrownEnabled(auraState.crownEnabled) end
+			cBtn.Text = auraState.crownEnabled and "ON" or "OFF"
+			cBtn.BackgroundColor3 = auraState.crownEnabled and RED_ACCENT or BG_INPUT
+		end)
+
+		makeVertStepper(cPage, 50, "CROWN SPEED", "Range: 2 - 15", 2, 15, 1, function() return auraState.crownSpeed end, function(v) auraState.crownSpeed = v end)
+		makeVertStepper(cPage, 103, "CROWN SIZE", "Range: 2 - 15", 2, 15, 1, function() return auraState.crownSize end, function(v) auraState.crownSize = v end)
+		makeVertStepper(cPage, 156, "CROWN HEIGHT", "Range: 2 - 15", 2, 15, 1, function() return auraState.crownHeight end, function(v) auraState.crownHeight = v end)
+	end
+
+	-- 3) WINGS TAB
+	do
+		local wPage = tabPages["WINGS"]
+		wPage.CanvasSize = UDim2.fromOffset(0, 170)
+		local topCard = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, wPage)
+		round(topCard, 8)
+		make("TextLabel", { Size = UDim2.new(0.6, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "🦋 3D FLAPPING WINGS", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Color3.fromRGB(235, 160, 255), ZIndex = 6 }, topCard)
+		local wBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -82, 0.5, -13), BackgroundColor3 = auraState.wingsEnabled and RED_ACCENT or BG_INPUT, Text = auraState.wingsEnabled and "ON" or "OFF", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, topCard)
+		round(wBtn, 6)
+		onTap(wBtn, function()
+			auraState.wingsEnabled = not auraState.wingsEnabled
+			wBtn.Text = auraState.wingsEnabled and "ON" or "OFF"
+			wBtn.BackgroundColor3 = auraState.wingsEnabled and RED_ACCENT or BG_INPUT
+		end)
+
+		makeVertStepper(wPage, 50, "FLAP SPEED", "Range: 1 - 12", 1, 12, 1, function() return auraState.wingSpeed end, function(v) auraState.wingSpeed = v end)
+		makeVertStepper(wPage, 103, "WING SIZE", "Range: 0.5 - 2.5", 0.5, 2.5, 0.1, function() return auraState.wingSize end, function(v) auraState.wingSize = v end)
+	end
+	-- 4) ALL / SYNC TAB
+	do
+		local aPage = tabPages["ALL / SYNC"]
+		aPage.CanvasSize = UDim2.fromOffset(0, 160)
+
+		local allOnBtn = makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 38), Position = UDim2.fromOffset(5, 6), BackgroundColor3 = RED_ACCENT, Text = "ENABLE ALL (PULSAR + CROWN + WINGS)", Font = Enum.Font.GothamBlack, TextSize = 9, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, aPage)
+		round(allOnBtn, 7)
+
+		local allOffBtn = makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 38), Position = UDim2.fromOffset(5, 50), BackgroundColor3 = BG_PANEL, Text = "DISABLE ALL AURAS", Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_MUTED, BorderSizePixel = 0 }, aPage)
+		round(allOffBtn, 7)
+
+		local lagBtn = makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 38), Position = UDim2.fromOffset(5, 94), BackgroundColor3 = BG_PANEL, Text = "ANTI-LAG MODE: OFF", Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, aPage)
+		round(lagBtn, 7)
+
+		onTap(allOnBtn, function()
+			auraState.enabled = true
+			auraState.crownEnabled = true
+			auraState.wingsEnabled = true
+			if typeof(setAuraEnabled) == "function" then setAuraEnabled(true) end
+			if typeof(setCrownEnabled) == "function" then setCrownEnabled(true) end
+		end)
+
+		onTap(allOffBtn, function()
+			auraState.enabled = false
+			auraState.crownEnabled = false
+			auraState.wingsEnabled = false
+			if typeof(setAuraEnabled) == "function" then setAuraEnabled(false) end
+			if typeof(setCrownEnabled) == "function" then setCrownEnabled(false) end
+		end)
+
+		onTap(lagBtn, function()
+			antiLagEnabled = not antiLagEnabled
+			lagBtn.Text = antiLagEnabled and "ANTI-LAG MODE: ON" or "ANTI-LAG MODE: OFF"
+			lagBtn.BackgroundColor3 = antiLagEnabled and RED_ACCENT or BG_PANEL
+		end)
+	end
+
+	local visibleState = true
+	local function togglePanel(forceVis)
+		visibleState = (forceVis ~= nil) and forceVis or (not visibleState)
+		mainFrame.Visible = visibleState
+		openBtn.Text = visibleState and "HIDE UI" or "AURA UI"
+	end
+	onTap(openBtn, function() togglePanel() end)
+	onTap(closeBtn, function() togglePanel(false) end)
+end
