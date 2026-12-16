@@ -1,0 +1,741 @@
+-- ===== HAMZA SPAMMER v8 (PART 1/24) =====
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+local TextChatService = game:GetService("TextChatService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local localPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+-- ===== HAMZA SPAMMER v8 (PART 2/24) =====
+local OWNER_USERNAME = "Hamzasaifi123321"
+local CREATOR_ROBLOX = "Hamzasaifi123321"
+local CREATOR_INSTA = "Hamza_bbu_001"
+local CREATOR_DISCORD = "ilovesab0096"
+local HUB_TITLE = "HAMZA HUB V8"
+
+local function isOwnerAccount(nameVal)
+	return string.lower(tostring(nameVal or "")) == string.lower(OWNER_USERNAME)
+end
+local isOwnerUser = isOwnerAccount(localPlayer and localPlayer.Name)
+-- ===== HAMZA SPAMMER v8 (PART 3/24) =====
+local UI_THEMES = {
+	RED = {
+		bg = Color3.fromRGB(22, 8, 11),
+		panel = Color3.fromRGB(36, 12, 17),
+		input = Color3.fromRGB(16, 7, 10),
+		accent = Color3.fromRGB(224, 34, 54),
+		text = Color3.fromRGB(252, 244, 246),
+		muted = Color3.fromRGB(205, 148, 158),
+	},
+	BLACK = {
+		bg = Color3.fromRGB(10, 10, 12),
+		panel = Color3.fromRGB(20, 20, 24),
+		input = Color3.fromRGB(6, 6, 8),
+		accent = Color3.fromRGB(125, 125, 140),
+		text = Color3.fromRGB(246, 246, 250),
+		muted = Color3.fromRGB(155, 155, 170),
+	},
+	White = {
+		bg = Color3.fromRGB(244, 246, 250),
+		panel = Color3.fromRGB(255, 255, 255),
+		input = Color3.fromRGB(230, 234, 242),
+		accent = Color3.fromRGB(37, 99, 235),
+		text = Color3.fromRGB(18, 20, 26),
+		muted = Color3.fromRGB(85, 94, 112),
+	},
+	Blue = {
+		bg = Color3.fromRGB(9, 18, 36),
+		panel = Color3.fromRGB(16, 30, 58),
+		input = Color3.fromRGB(7, 14, 28),
+		accent = Color3.fromRGB(37, 130, 255),
+		text = Color3.fromRGB(238, 246, 255),
+		muted = Color3.fromRGB(145, 182, 226),
+	},
+	["HACKER Green"] = {
+		bg = Color3.fromRGB(6, 16, 9),
+		panel = Color3.fromRGB(11, 28, 15),
+		input = Color3.fromRGB(4, 11, 6),
+		accent = Color3.fromRGB(0, 255, 102),
+		text = Color3.fromRGB(190, 255, 210),
+		muted = Color3.fromRGB(95, 195, 125),
+	},
+}
+local THEME_KEYS = { "RED", "BLACK", "White", "Blue", "HACKER Green" }
+-- ===== HAMZA SPAMMER v8 (PART 4/24) =====
+local State = {
+	running = false,
+	runId = 0,
+	sentCount = 0,
+	lastErr = "",
+	emojisOn = true,
+	loopStep = 0,
+	theme = "RED",
+	antiLag = false,
+}
+
+local EMOJI_POOL = { "⚡", "🔥", "👑", "✨", "🎯", "💥" }
+-- ===== HAMZA SPAMMER v8 (PART 5/24) =====
+local H8S_TEMPLATES = {
+	"{+++++H8S+++++KUDAI+++++H8S+++++}[¥=¥=¥][¥=¥=¥][¥=¥=¥][¥=¥=¥]Hamza squad (target)/-/-/-/-/bhaga kyu? Dar lagra kya (target)? Farar TMR RMD_-+_-+_-+_-+_-+ LOL😂🧐",
+	"@/@/@/@/@/@/@/@/@/@/@/@/@/@/@/@/@/@/@/Hamza hub (target) - fat gayi kya (target)? Dar kyu gaya bhai - ab samne aao aur asli game dikhao@/@/@/@/@/@/---TMR---",
+	"(++++++++++///-----///++++++++++)Hamza spammer user kar (target)¥==¥==¥==¥noob bol (target)@@~~@@leave kar de[™R-™R-™R] itna jaldi haar Gaya😂",
+	"(/+/+/+/+/+/+/+/+/+/+/+/+/+/+/+/+/+/+/+/+)(DEVTA Hamza aagaye (target)¥=¥^¥=¥ bhaag mat (target)<-----> aaj poora scene set hai",
+	"{=====H8S=====DEVTA=====H8S=====}[¥=¥=¥][¥=¥=¥]Hamza hub (target)-/-/-/-/awaaz kyu band hai (target)? Full control TMR_-+_-+_-+😎🔥",
+	"(++++++++++***-----***++++++++++)Hamza spammer ka jalwa (target)¥==¥==¥==¥ruk kyu gaya (target)@@~~@@server me baj gaya[™R+™R+™R]⚡",
+}
+-- ===== HAMZA SPAMMER v8 (PART 6/24) =====
+table.insert(H8S_TEMPLATES, "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@(player) TMX MAI OMEGA VOID NOOB HAMZA PAPA BOL TMkX mai BLACKHOLE TRUCK TRAIN ")
+table.insert(H8S_TEMPLATES, "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@(player) TMX MAI OMEGA VOID NOOB HAMZA PAPA BOL [™R+™R+™R+™R] BHIDEGA🧐")
+table.insert(H8S_TEMPLATES, "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@(player) TMX MAI OMEGA VOID ")
+table.insert(H8S_TEMPLATES, "[[=@@@@@@TMKXx@@@@@@=]] []\\@@@@(target)@@@@/[]TMkx mai truck train Omega void MISSLE nuke boom 💥 [@@@@@@@@@@@@@@@@@@@@@(target) TMkx mai animal tiger elephant road traffic gun pole]")
+-- ===== HAMZA SPAMMER v8 (PART 7/24) =====
+local function trim(s)
+	return typeof(s) == "string" and (string.match(s, "^%s*(.-)%s*$") or "") or ""
+end
+
+local function clampDelay(v)
+	local n = tonumber(v)
+	return not n and 1 or math.clamp(n, 0, 10)
+end
+
+local function clampNum(v, lo, hi, fb)
+	local n = tonumber(v)
+	return not n and fb or math.clamp(math.floor(n + 0.5), lo, hi)
+end
+-- ===== HAMZA SPAMMER v8 (PART 8/24) =====
+local function applyTokens(tpl, targetName)
+	local clean = trim(targetName)
+	if clean == "" then clean = "target" end
+	local s = string.gsub(tpl, "<%(target%)>", "(" .. clean .. ")")
+	s = string.gsub(s, "<%(Target%)>", "(" .. clean .. ")")
+	s = string.gsub(s, "%(target%)", "(" .. clean .. ")")
+	s = string.gsub(s, "%(Target%)", "(" .. clean .. ")")
+	s = string.gsub(s, "%(player%)", "(" .. clean .. ")")
+	return string.gsub(s, "%(Player%)", "(" .. clean .. ")")
+end
+
+local function buildH8sSpamLine(targetName, stepNum)
+	local idx = (((stepNum or 1) - 1) % #H8S_TEMPLATES) + 1
+	local line = applyTokens(H8S_TEMPLATES[idx], targetName)
+	if State.emojisOn then
+		line = line .. " " .. EMOJI_POOL[((idx - 1) % #EMOJI_POOL) + 1]
+	end
+	return trim(line)
+end
+-- ===== HAMZA SPAMMER v8 (PART 9/24) =====
+local function sendPublicChat(msg)
+	local clean = trim(msg)
+	if clean == "" then return false, "EMPTY" end
+	local foundCh, sent = false, false
+
+	pcall(function()
+		if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+			local chs = TextChatService:FindFirstChild("TextChannels")
+			if chs then
+				foundCh = true
+				local gen = chs:FindFirstChild("RBXGeneral")
+				if gen and typeof(gen.SendAsync) == "function" then
+					gen:SendAsync(clean)
+					sent = true
+					return
+				end
+				for _, c in ipairs(chs:GetChildren()) do
+					if c:IsA("TextChannel") and typeof(c.SendAsync) == "function" then
+						c:SendAsync(clean)
+						sent = true
+						return
+					end
+				end
+			end
+		end
+	end)
+
+	pcall(function()
+		local ev = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+		local say = ev and ev:FindFirstChild("SayMessageRequest")
+		if say and say:IsA("RemoteEvent") then
+			foundCh = true
+			say:FireServer(clean, "All")
+			sent = true
+		end
+	end)
+
+	if not foundCh then return false, "NO CHAT" end
+	return sent, sent and "OK" or "ERR"
+end
+-- ===== HAMZA SPAMMER v8 (PART 10/24) =====
+local AuraState = {
+	enabled = false,
+	crownEnabled = false,
+	speed = 5,
+	heartbeat = 5,
+	size = 4,
+	distance = 5,
+	posMode = "BACKWARD",
+	crownSpeed = 5,
+	crownSize = 6,
+	crownHeight = 5,
+}
+
+local function resetFolder(name)
+	local old = Workspace:FindFirstChild(name)
+	if old then pcall(function() old:Destroy() end) end
+	local ok, f = pcall(Instance.new, "Folder")
+	if ok and f then f.Name = name f.Parent = Workspace return f end
+	return nil
+end
+
+local pulsarFolder = resetFolder("HamzaV8_PulsarFolder")
+local crownFolder = resetFolder("HamzaV8_CrownFolder")
+-- ===== HAMZA SPAMMER v8 (PART 11/24) =====
+local function makeAuraPart(name, shape, size, col, mat, tr, parent, refl)
+	local ok, p = pcall(Instance.new, "Part")
+	if not ok or not p then return nil end
+	p.Name = name
+	p.Shape = shape or Enum.PartType.Ball
+	p.Size = size
+	p.Color = col
+	p.Material = mat or Enum.Material.Neon
+	p.Transparency = tr or 0
+	p.Reflectance = refl or 0
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.Parent = parent
+	return p
+end
+-- ===== HAMZA SPAMMER v8 (PART 12/24) =====
+local pulsarModel, pulsarConn = nil, nil
+
+local function destroyPulsar()
+	if pulsarConn then pcall(function() pulsarConn:Disconnect() end) pulsarConn = nil end
+	if pulsarModel then pcall(function() pulsarModel:Destroy() end) pulsarModel = nil end
+end
+
+local function buildPulsar()
+	destroyPulsar()
+	if State.antiLag or not AuraState.enabled or not pulsarFolder or not localPlayer or not localPlayer.Character then return end
+	local hrp = localPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	local okM, m = pcall(Instance.new, "Model")
+	if not okM or not m then return end
+	m.Name = "HamzaV8_Pulsar"
+	m.Parent = pulsarFolder
+	pulsarModel = m
+
+	local core = makeAuraPart("Core", Enum.PartType.Ball, Vector3.new(1.5, 1.5, 1.5), Color3.fromRGB(3, 3, 6), Enum.Material.SmoothPlastic, 0, m, 0.25)
+	local light = core and Instance.new("PointLight")
+	if light then
+		light.Color = Color3.fromRGB(205, 130, 255)
+		light.Range = 28
+		light.Brightness = 6.5
+		light.Shadows = false
+		light.Parent = core
+	end
+
+	local segs = {}
+	for r = 1, 6 do
+		local radBase = 0.6 + (r - 1) * 0.16
+		for i = 1, 18 do
+			local ang = (i / 18) * math.pi * 2
+			local col = (i % 2 == 0) and Color3.fromRGB(205, 130, 255) or Color3.fromRGB(255, 255, 255)
+			local seg = makeAuraPart("Seg_" .. r .. "_" .. i, Enum.PartType.Block, Vector3.new(0.18, 0.18, 0.42), col, Enum.Material.Neon, 0, m, 0.15)
+			if seg then table.insert(segs, { part = seg, ring = r, radBase = radBase, ang = ang }) end
+		end
+	end
+
+	pulsarConn = RunService.RenderStepped:Connect(function()
+		if State.antiLag or not AuraState.enabled or not localPlayer or not localPlayer.Character then destroyPulsar() return end
+		local root = localPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		local t = os.clock()
+		local sc = math.clamp(AuraState.size * 0.65, 1.3, 9.5)
+		local pulse = 1 + (math.max(0, math.sin(t * AuraState.heartbeat * 1.6)) ^ 5) * 0.4
+		local dist = math.clamp(AuraState.distance, 2, 20)
+		local head = localPlayer.Character:FindFirstChild("Head")
+		local anchor = (AuraState.posMode == "HEAD") and ((head and head.CFrame or (root.CFrame * CFrame.new(0, 2.2, 0))) * CFrame.new(0, 1.2 + (dist - 2) * 0.4, 0)) or (root.CFrame * CFrame.new(0, 1.7, 1.6 + (dist - 2) * 0.42))
+		if core then core.Size = Vector3.new(0.65 * sc * pulse, 0.65 * sc * pulse, 0.65 * sc * pulse) core.CFrame = CFrame.new(anchor.Position) end
+		for _, s in ipairs(segs) do
+			local rNow = s.radBase * sc * (0.95 + pulse * 0.14)
+			local rot = anchor * CFrame.Angles(math.rad(t * 95 * (AuraState.speed * 0.5) * (s.ring % 2 == 0 and 1 or -1)), math.rad(t * 110 * (AuraState.speed * 0.5)), math.rad((s.ring - 3) * 24))
+			local wp = rot:PointToWorldSpace(Vector3.new(math.cos(s.ang) * rNow, math.sin(s.ang) * rNow, 0))
+			local tp = rot:PointToWorldSpace(Vector3.new(math.cos(s.ang) * rNow, math.sin(s.ang) * rNow, 0) + Vector3.new(-math.sin(s.ang), math.cos(s.ang), 0) * 0.2)
+			s.part.CFrame = CFrame.lookAt(wp, tp)
+		end
+	end)
+end
+-- ===== HAMZA SPAMMER v8 (PART 13/24) =====
+local crownModel, crownConn = nil, nil
+
+local function destroyCrown()
+	if crownConn then pcall(function() crownConn:Disconnect() end) crownConn = nil end
+	if crownModel then pcall(function() crownModel:Destroy() end) crownModel = nil end
+end
+
+local function buildCrown()
+	destroyCrown()
+	if State.antiLag or not isOwnerUser or not AuraState.crownEnabled or not crownFolder or not localPlayer or not localPlayer.Character then return end
+	local okM, m = pcall(Instance.new, "Model")
+	if not okM or not m then return end
+	m.Name = "HamzaV8_Crown"
+	m.Parent = crownFolder
+	crownModel = m
+
+	local orb = makeAuraPart("CrownOrb", Enum.PartType.Ball, Vector3.new(0.24, 0.24, 0.24), Color3.fromRGB(255, 208, 65), Enum.Material.Neon, 0, m, 1)
+	if orb then
+		local gl = Instance.new("PointLight")
+		gl.Color = Color3.fromRGB(255, 208, 65)
+		gl.Range = 28
+		gl.Brightness = 7.5
+		gl.Shadows = false
+		gl.Parent = orb
+	end
+
+	local band = {}
+	for i = 1, 24 do
+		local p = makeAuraPart("CrownBand_" .. i, Enum.PartType.Block, Vector3.new(0.14, 0.22, 0.22), Color3.fromRGB(255, 202, 42), Enum.Material.Metal, 0, m, 1)
+		if p then table.insert(band, { part = p, ang = (i / 24) * math.pi * 2 }) end
+	end
+
+	crownConn = RunService.RenderStepped:Connect(function()
+		if State.antiLag or not isOwnerUser or not AuraState.crownEnabled or not localPlayer or not localPlayer.Character then destroyCrown() return end
+		local head = localPlayer.Character:FindFirstChild("Head") or localPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if not head then return end
+		local t = os.clock()
+		local sc = math.clamp(0.76 + AuraState.crownSize * 0.1, 0.85, 2.3)
+		local hOff = 0.88 + (AuraState.crownHeight - 2) * 0.14
+		local baseCF = ((head.Name == "Head") and head.CFrame or (head.CFrame * CFrame.new(0, 2.4, 0))) * CFrame.new(0, hOff, 0) * CFrame.Angles(0, math.rad(t * 70 * (AuraState.crownSpeed * 0.5)), 0)
+		local rad = 0.72 * sc
+		if orb then orb.CFrame = baseCF * CFrame.new(0, 0.36 * sc, 0) end
+		for _, b in ipairs(band) do
+			local lp = Vector3.new(math.cos(b.ang) * rad, 0, math.sin(b.ang) * rad)
+			b.part.Size = Vector3.new(0.14 * sc, 0.22 * sc, 0.22 * sc)
+			b.part.CFrame = CFrame.lookAt(baseCF:PointToWorldSpace(lp), baseCF:PointToWorldSpace(lp * 1.3))
+		end
+	end)
+end
+-- ===== HAMZA SPAMMER v8 (PART 14/24) =====
+local ThemeRefs = {
+	bgs = {},
+	panels = {},
+	inputs = {},
+	accents = {},
+	texts = {},
+	muted = {},
+	themeBtns = {},
+}
+
+local function applyUiTheme(keyName)
+	local chosen = UI_THEMES[keyName] and keyName or "RED"
+	State.theme = chosen
+	local pal = UI_THEMES[chosen]
+
+	for _, o in ipairs(ThemeRefs.bgs) do if o and o.Parent then o.BackgroundColor3 = pal.bg end end
+	for _, o in ipairs(ThemeRefs.panels) do if o and o.Parent then o.BackgroundColor3 = pal.panel end end
+	for _, o in ipairs(ThemeRefs.inputs) do if o and o.Parent then o.BackgroundColor3 = pal.input end end
+	for _, o in ipairs(ThemeRefs.accents) do if o and o.Parent then o.BackgroundColor3 = pal.accent end end
+	for _, o in ipairs(ThemeRefs.texts) do if o and o.Parent then o.TextColor3 = pal.text end end
+	for _, o in ipairs(ThemeRefs.muted) do if o and o.Parent then o.TextColor3 = pal.muted end end
+
+	for k, btn in pairs(ThemeRefs.themeBtns) do
+		if btn and btn.Parent then
+			local st = btn:FindFirstChildOfClass("UIStroke")
+			if st then
+				st.Color = (k == chosen) and Color3.fromRGB(255, 255, 255) or pal.accent
+				st.Thickness = (k == chosen) and 2.5 or 1.2
+			end
+		end
+	end
+end
+-- ===== HAMZA SPAMMER v8 (PART 15/24) =====
+local parentGui = (typeof(gethui) == "function" and pcall(gethui)) and gethui() or localPlayer:WaitForChild("PlayerGui")
+local oldGui = parentGui:FindFirstChild("HamzaSpammerV8_24P")
+if oldGui then oldGui:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "HamzaSpammerV8_24P"
+gui.ResetOnSpawn = false
+gui.Parent = parentGui
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.fromOffset(410, 315)
+mainFrame.Position = UDim2.new(0.5, -205, 0.5, -157)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = gui
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 12)
+table.insert(ThemeRefs.bgs, mainFrame)
+-- ===== HAMZA SPAMMER v8 (PART 16/24) =====
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 38)
+header.BorderSizePixel = 0
+header.Parent = mainFrame
+Instance.new("UICorner", header).CornerRadius = UDim.new(0, 12)
+table.insert(ThemeRefs.panels, header)
+
+local headerLbl = Instance.new("TextLabel")
+headerLbl.Size = UDim2.new(1, -18, 1, 0)
+headerLbl.Position = UDim2.fromOffset(12, 0)
+headerLbl.BackgroundTransparency = 1
+headerLbl.Text = HUB_TITLE .. " • H8S + AURA"
+headerLbl.Font = Enum.Font.GothamBlack
+headerLbl.TextSize = 13
+headerLbl.TextXAlignment = Enum.TextXAlignment.Left
+headerLbl.Parent = header
+table.insert(ThemeRefs.texts, headerLbl)
+
+local drag, dStart, fStart = false, nil, nil
+header.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		drag, dStart, fStart = true, i.Position, mainFrame.Position
+	end
+end)
+UserInputService.InputChanged:Connect(function(i)
+	if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		local d = i.Position - dStart
+		mainFrame.Position = UDim2.new(fStart.X.Scale, fStart.X.Offset + d.X, fStart.Y.Scale, fStart.Y.Offset + d.Y)
+	end
+end)
+UserInputService.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end
+end)
+-- ===== HAMZA SPAMMER v8 (PART 17/24) =====
+local tabBar = Instance.new("Frame")
+tabBar.Size = UDim2.new(1, -16, 0, 32)
+tabBar.Position = UDim2.fromOffset(8, 44)
+tabBar.BackgroundTransparency = 1
+tabBar.Parent = mainFrame
+
+local function makeTabBtn(txt, xScale, wScale)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(wScale, -4, 1, 0)
+	b.Position = UDim2.new(xScale, 2, 0, 0)
+	b.Text = txt
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 11
+	b.BorderSizePixel = 0
+	b.Parent = tabBar
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+	table.insert(ThemeRefs.panels, b)
+	table.insert(ThemeRefs.texts, b)
+	return b
+end
+
+local spamTab = makeTabBtn("H8S SPAM", 0, 0.34)
+local auraTab = makeTabBtn("AURA", 0.34, 0.32)
+local setTab = makeTabBtn("SETTING", 0.66, 0.34)
+
+local function makePage(vis)
+	local p = Instance.new("Frame")
+	p.Size = UDim2.new(1, -16, 1, -84)
+	p.Position = UDim2.fromOffset(8, 80)
+	p.BackgroundTransparency = 1
+	p.Visible = vis
+	p.Parent = mainFrame
+	return p
+end
+
+local spamPage = makePage(true)
+local auraPage = makePage(false)
+local setPage = makePage(false)
+-- ===== HAMZA SPAMMER v8 (PART 18/24) =====
+local targetBox = Instance.new("TextBox")
+targetBox.Size = UDim2.new(0.66, -4, 0, 34)
+targetBox.Position = UDim2.fromOffset(0, 0)
+targetBox.PlaceholderText = "Target name..."
+targetBox.Text = "target"
+targetBox.Font = Enum.Font.GothamBold
+targetBox.TextSize = 12
+targetBox.ClearTextOnFocus = false
+targetBox.BorderSizePixel = 0
+targetBox.Parent = spamPage
+Instance.new("UICorner", targetBox).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.inputs, targetBox)
+table.insert(ThemeRefs.texts, targetBox)
+
+local delayBox = Instance.new("TextBox")
+delayBox.Size = UDim2.new(0.34, 0, 0, 34)
+delayBox.Position = UDim2.new(0.66, 0, 0, 0)
+delayBox.PlaceholderText = "Delay (0-10)"
+delayBox.Text = "1"
+delayBox.Font = Enum.Font.GothamBold
+delayBox.TextSize = 12
+delayBox.ClearTextOnFocus = false
+delayBox.BorderSizePixel = 0
+delayBox.Parent = spamPage
+Instance.new("UICorner", delayBox).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.inputs, delayBox)
+table.insert(ThemeRefs.texts, delayBox)
+-- ===== HAMZA SPAMMER v8 (PART 19/24) =====
+local startBtn = Instance.new("TextButton")
+startBtn.Size = UDim2.new(0.49, -3, 0, 36)
+startBtn.Position = UDim2.fromOffset(0, 42)
+startBtn.Text = "START SPAM"
+startBtn.Font = Enum.Font.GothamBlack
+startBtn.TextSize = 12
+startBtn.BorderSizePixel = 0
+startBtn.Parent = spamPage
+Instance.new("UICorner", startBtn).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.accents, startBtn)
+table.insert(ThemeRefs.texts, startBtn)
+
+local stopBtn = Instance.new("TextButton")
+stopBtn.Size = UDim2.new(0.49, -3, 0, 36)
+stopBtn.Position = UDim2.new(0.51, 3, 0, 42)
+stopBtn.Text = "STOP SPAM"
+stopBtn.Font = Enum.Font.GothamBlack
+stopBtn.TextSize = 12
+stopBtn.BorderSizePixel = 0
+stopBtn.Parent = spamPage
+Instance.new("UICorner", stopBtn).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.panels, stopBtn)
+table.insert(ThemeRefs.texts, stopBtn)
+
+local statusLbl = Instance.new("TextLabel")
+statusLbl.Size = UDim2.new(1, 0, 0, 26)
+statusLbl.Position = UDim2.fromOffset(0, 86)
+statusLbl.BackgroundTransparency = 1
+statusLbl.Text = "Status: IDLE (10 H8S Lines <= 200 chars)"
+statusLbl.Font = Enum.Font.GothamBold
+statusLbl.TextSize = 11
+statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+statusLbl.Parent = spamPage
+table.insert(ThemeRefs.muted, statusLbl)
+-- ===== HAMZA SPAMMER v8 (PART 20/24) =====
+local pulsarBtn = Instance.new("TextButton")
+pulsarBtn.Size = UDim2.new(0.49, -3, 0, 36)
+pulsarBtn.Position = UDim2.fromOffset(0, 0)
+pulsarBtn.Text = "PULSAR AURA: OFF"
+pulsarBtn.Font = Enum.Font.GothamBold
+pulsarBtn.TextSize = 11
+pulsarBtn.BorderSizePixel = 0
+pulsarBtn.Parent = auraPage
+Instance.new("UICorner", pulsarBtn).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.panels, pulsarBtn)
+table.insert(ThemeRefs.texts, pulsarBtn)
+
+local crownBtn = Instance.new("TextButton")
+crownBtn.Size = UDim2.new(0.49, -3, 0, 36)
+crownBtn.Position = UDim2.new(0.51, 3, 0, 0)
+crownBtn.Text = isOwnerUser and "CROWN: OFF" or "CROWN: LOCKED"
+crownBtn.Font = Enum.Font.GothamBold
+crownBtn.TextSize = 11
+crownBtn.BorderSizePixel = 0
+crownBtn.Parent = auraPage
+Instance.new("UICorner", crownBtn).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.panels, crownBtn)
+table.insert(ThemeRefs.texts, crownBtn)
+-- ===== HAMZA SPAMMER v8 (PART 21/24) =====
+local posBtn = Instance.new("TextButton")
+posBtn.Size = UDim2.new(1, 0, 0, 34)
+posBtn.Position = UDim2.fromOffset(0, 44)
+posBtn.Text = "POSITION: BACKWARD"
+posBtn.Font = Enum.Font.GothamBold
+posBtn.TextSize = 11
+posBtn.BorderSizePixel = 0
+posBtn.Parent = auraPage
+Instance.new("UICorner", posBtn).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.accents, posBtn)
+table.insert(ThemeRefs.texts, posBtn)
+
+local sizeMinusBtn = Instance.new("TextButton")
+sizeMinusBtn.Size = UDim2.new(0.24, 0, 0, 34)
+sizeMinusBtn.Position = UDim2.fromOffset(0, 86)
+sizeMinusBtn.Text = "- SIZE"
+sizeMinusBtn.Font = Enum.Font.GothamBlack
+sizeMinusBtn.TextSize = 11
+sizeMinusBtn.BorderSizePixel = 0
+sizeMinusBtn.Parent = auraPage
+Instance.new("UICorner", sizeMinusBtn).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.panels, sizeMinusBtn)
+table.insert(ThemeRefs.texts, sizeMinusBtn)
+
+local sizeInfoLbl = Instance.new("TextLabel")
+sizeInfoLbl.Size = UDim2.new(0.50, 0, 0, 34)
+sizeInfoLbl.Position = UDim2.new(0.25, 0, 0, 86)
+sizeInfoLbl.BackgroundTransparency = 1
+sizeInfoLbl.Text = "AURA SIZE: 4"
+sizeInfoLbl.Font = Enum.Font.GothamBold
+sizeInfoLbl.TextSize = 11
+sizeInfoLbl.Parent = auraPage
+table.insert(ThemeRefs.texts, sizeInfoLbl)
+
+local sizePlusBtn = Instance.new("TextButton")
+sizePlusBtn.Size = UDim2.new(0.24, 0, 0, 34)
+sizePlusBtn.Position = UDim2.new(0.76, 0, 0, 86)
+sizePlusBtn.Text = "+ SIZE"
+sizePlusBtn.Font = Enum.Font.GothamBlack
+sizePlusBtn.TextSize = 11
+sizePlusBtn.BorderSizePixel = 0
+sizePlusBtn.Parent = auraPage
+Instance.new("UICorner", sizePlusBtn).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.panels, sizePlusBtn)
+table.insert(ThemeRefs.texts, sizePlusBtn)
+-- ===== HAMZA SPAMMER v8 (PART 22/24) =====
+local themeHdr = Instance.new("TextLabel")
+themeHdr.Size = UDim2.new(1, 0, 0, 22)
+themeHdr.Position = UDim2.fromOffset(0, 0)
+themeHdr.BackgroundTransparency = 1
+themeHdr.Text = "UI COLOUR THEME:"
+themeHdr.Font = Enum.Font.GothamBold
+themeHdr.TextSize = 11
+themeHdr.TextXAlignment = Enum.TextXAlignment.Left
+themeHdr.Parent = setPage
+table.insert(ThemeRefs.texts, themeHdr)
+
+local BTN_COLORS = {
+	RED = Color3.fromRGB(220, 38, 38),
+	BLACK = Color3.fromRGB(24, 24, 28),
+	White = Color3.fromRGB(245, 245, 245),
+	Blue = Color3.fromRGB(37, 130, 255),
+	["HACKER Green"] = Color3.fromRGB(0, 220, 90),
+}
+local BTN_TEXT_COLORS = {
+	RED = Color3.fromRGB(255, 255, 255),
+	BLACK = Color3.fromRGB(255, 255, 255),
+	White = Color3.fromRGB(15, 15, 15),
+	Blue = Color3.fromRGB(255, 255, 255),
+	["HACKER Green"] = Color3.fromRGB(5, 20, 10),
+}
+
+for idx, tKey in ipairs(THEME_KEYS) do
+	local col = (idx - 1) % 3
+	local row = math.floor((idx - 1) / 3)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0.32, 0, 0, 32)
+	b.Position = UDim2.new(col * 0.34, 0, 0, 26 + row * 38)
+	b.BackgroundColor3 = BTN_COLORS[tKey]
+	b.TextColor3 = BTN_TEXT_COLORS[tKey]
+	b.Text = tKey
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 10
+	b.BorderSizePixel = 0
+	b.Parent = setPage
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+	local st = Instance.new("UIStroke")
+	st.Thickness = 1.2
+	st.Parent = b
+	ThemeRefs.themeBtns[tKey] = b
+	b.MouseButton1Click:Connect(function()
+		applyUiTheme(tKey)
+		statusLbl.Text = "Status: Theme -> " .. tKey
+	end)
+end
+-- ===== HAMZA SPAMMER v8 (PART 23/24) =====
+local emojiToggle = Instance.new("TextButton")
+emojiToggle.Size = UDim2.new(0.49, -3, 0, 32)
+emojiToggle.Position = UDim2.fromOffset(0, 106)
+emojiToggle.Text = "EMOJIS: ON"
+emojiToggle.Font = Enum.Font.GothamBold
+emojiToggle.TextSize = 11
+emojiToggle.BorderSizePixel = 0
+emojiToggle.Parent = setPage
+Instance.new("UICorner", emojiToggle).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.accents, emojiToggle)
+table.insert(ThemeRefs.texts, emojiToggle)
+
+local antiLagToggle = Instance.new("TextButton")
+antiLagToggle.Size = UDim2.new(0.49, -3, 0, 32)
+antiLagToggle.Position = UDim2.new(0.51, 3, 0, 106)
+antiLagToggle.Text = "ANTI-LAG: OFF"
+antiLagToggle.Font = Enum.Font.GothamBold
+antiLagToggle.TextSize = 11
+antiLagToggle.BorderSizePixel = 0
+antiLagToggle.Parent = setPage
+Instance.new("UICorner", antiLagToggle).CornerRadius = UDim.new(0, 7)
+table.insert(ThemeRefs.panels, antiLagToggle)
+table.insert(ThemeRefs.texts, antiLagToggle)
+
+emojiToggle.MouseButton1Click:Connect(function()
+	State.emojisOn = not State.emojisOn
+	emojiToggle.Text = State.emojisOn and "EMOJIS: ON" or "EMOJIS: OFF"
+end)
+
+antiLagToggle.MouseButton1Click:Connect(function()
+	State.antiLag = not State.antiLag
+	antiLagToggle.Text = State.antiLag and "ANTI-LAG: ON" or "ANTI-LAG: OFF"
+	if State.antiLag then
+		destroyPulsar()
+		destroyCrown()
+	else
+		if AuraState.enabled then buildPulsar() end
+		if isOwnerUser and AuraState.crownEnabled then buildCrown() end
+	end
+end)
+-- ===== HAMZA SPAMMER v8 (PART 24/24) =====
+local function stopLoop()
+	State.running = false
+	State.runId += 1
+end
+
+spamTab.MouseButton1Click:Connect(function() spamPage.Visible = true auraPage.Visible = false setPage.Visible = false end)
+auraTab.MouseButton1Click:Connect(function() spamPage.Visible = false auraPage.Visible = true setPage.Visible = false end)
+setTab.MouseButton1Click:Connect(function() spamPage.Visible = false auraPage.Visible = false setPage.Visible = true end)
+
+startBtn.MouseButton1Click:Connect(function()
+	stopLoop()
+	local tName = trim(targetBox.Text)
+	local dSec = clampDelay(delayBox.Text)
+	targetBox.Text = (tName ~= "") and tName or "target"
+	delayBox.Text = tostring(dSec)
+	State.running = true
+	State.runId += 1
+	local myId = State.runId
+	task.spawn(function()
+		while State.running and State.runId == myId do
+			State.loopStep += 1
+			local line = buildH8sSpamLine(targetBox.Text, State.loopStep)
+			local okS, code = sendPublicChat(line)
+			if okS then State.sentCount += 1 else State.lastErr = tostring(code or "") end
+			statusLbl.Text = "Status: #" .. tostring(State.loopStep) .. " -> " .. targetBox.Text
+			local w = clampDelay(delayBox.Text)
+			task.wait(w <= 0 and 0.05 or w)
+		end
+		if not State.running then statusLbl.Text = "Status: STOPPED" end
+	end)
+end)
+
+stopBtn.MouseButton1Click:Connect(function()
+	stopLoop()
+	statusLbl.Text = "Status: STOPPED"
+end)
+
+pulsarBtn.MouseButton1Click:Connect(function()
+	AuraState.enabled = not AuraState.enabled
+	pulsarBtn.Text = AuraState.enabled and "PULSAR AURA: ON" or "PULSAR AURA: OFF"
+	if AuraState.enabled then buildPulsar() else destroyPulsar() end
+end)
+
+crownBtn.MouseButton1Click:Connect(function()
+	if not isOwnerUser then return end
+	AuraState.crownEnabled = not AuraState.crownEnabled
+	crownBtn.Text = AuraState.crownEnabled and "CROWN: ON" or "CROWN: OFF"
+	if AuraState.crownEnabled then buildCrown() else destroyCrown() end
+end)
+
+posBtn.MouseButton1Click:Connect(function()
+	AuraState.posMode = (AuraState.posMode == "BACKWARD") and "HEAD" or "BACKWARD"
+	posBtn.Text = (AuraState.posMode == "HEAD") and "POSITION: HEAD" or "POSITION: BACKWARD"
+end)
+
+sizeMinusBtn.MouseButton1Click:Connect(function()
+	AuraState.size = clampNum(AuraState.size - 1, 2, 15, 4)
+	sizeInfoLbl.Text = "AURA SIZE: " .. tostring(AuraState.size)
+end)
+
+sizePlusBtn.MouseButton1Click:Connect(function()
+	AuraState.size = clampNum(AuraState.size + 1, 2, 15, 4)
+	sizeInfoLbl.Text = "AURA SIZE: " .. tostring(AuraState.size)
+end)
+
+localPlayer.CharacterAdded:Connect(function()
+	task.wait(0.35)
+	if AuraState.enabled then buildPulsar() end
+	if isOwnerUser and AuraState.crownEnabled then buildCrown() end
+end)
+
+applyUiTheme(State.theme)
