@@ -1,16 +1,40 @@
+-- ===== HAMZA ALL AURAS =====
 do
 	local Players = game:GetService("Players")
+	local RunService = game:GetService("RunService")
+	local Workspace = game:GetService("Workspace")
 	local CoreGui = game:GetService("CoreGui")
+
 	local localPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
 
-	auraState = auraState or {
+	local function getEnv()
+		if typeof(getgenv) == "function" then
+			local ok, g = pcall(getgenv)
+			if ok and typeof(g) == "table" then return g end
+		end
+		return _G
+	end
+
+	local env = getEnv()
+	if typeof(antiLagEnabled) ~= "boolean" then antiLagEnabled = false end
+	if typeof(isOwnerUser) ~= "boolean" then isOwnerUser = true end
+
+	local function isTargetAuraUser(plr)
+		if typeof(isScriptExecutorPlayer) == "function" then
+			local ok, res = pcall(isScriptExecutorPlayer, plr)
+			if ok then return not not res end
+		end
+		return plr == localPlayer
+	end
+
+	env.auraState = env.auraState or {
 		enabled = true,
 		orbitalSpeed = 5,
 		heartbeat = 5,
 		auraSize = 4,
 		distance = 5,
 		positionMode = "BACKWARD",
-		crownEnabled = (typeof(isOwnerUser) == "boolean") and isOwnerUser or true,
+		crownEnabled = isOwnerUser,
 		crownSpeed = 5,
 		crownSize = 6,
 		crownHeight = 5,
@@ -18,227 +42,493 @@ do
 		wingSpeed = 3,
 		wingSize = 1.1,
 	}
-	auraState.wingSpeed = auraState.wingSpeed or 3
-	auraState.wingSize = auraState.wingSize or 1.1
-	auraState.wingsEnabled = (auraState.wingsEnabled ~= nil) and auraState.wingsEnabled or true
+	local auraState = env.auraState
+	auraState.enabled = (auraState.enabled ~= false)
+	auraState.orbitalSpeed = tonumber(auraState.orbitalSpeed) or 5
+	auraState.heartbeat = tonumber(auraState.heartbeat) or 5
+	auraState.auraSize = tonumber(auraState.auraSize) or 4
+	auraState.distance = tonumber(auraState.distance) or 5
+	auraState.positionMode = (auraState.positionMode == "HEAD") and "HEAD" or "BACKWARD"
+	auraState.crownEnabled = (auraState.crownEnabled ~= false)
+	auraState.crownSpeed = tonumber(auraState.crownSpeed) or 5
+	auraState.crownSize = tonumber(auraState.crownSize) or 6
+	auraState.crownHeight = tonumber(auraState.crownHeight) or 5
+	auraState.wingsEnabled = (auraState.wingsEnabled ~= false)
+	auraState.wingSpeed = tonumber(auraState.wingSpeed) or 3
+	auraState.wingSize = tonumber(auraState.wingSize) or 1.1
 
-	local function getParentContainer()
-		if typeof(gethui) == "function" then
-			local ok, hui = pcall(gethui)
-			if ok and typeof(hui) == "Instance" then return hui end
-		end
-		local okCg, cg = pcall(function() return CoreGui end)
-		if okCg and typeof(cg) == "Instance" then return cg end
-		return localPlayer:WaitForChild("PlayerGui", 10)
+	local function makePart(name, shape, size, color, material, transparency, parent, reflectance)
+		local ok, p = pcall(Instance.new, "Part")
+		if not ok or not p then return nil end
+		p.Name = name
+		p.Shape = shape or Enum.PartType.Ball
+		p.Size = size
+		p.Color = color
+		p.Material = material or Enum.Material.Neon
+		p.Transparency = transparency or 0
+		p.Reflectance = reflectance or 0
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+		p.Parent = parent
+		return p
 	end
 
-	local uiRoot = getParentContainer()
-	if not uiRoot then return end
+	local function resetFolder(name)
+		local old = Workspace:FindFirstChild(name)
+		if old then pcall(function() old:Destroy() end) end
+		local ok, f = pcall(Instance.new, "Folder")
+		if ok and f then
+			f.Name = name
+			f.Parent = Workspace
+			return f
+		end
+		return nil
+	end
 
-	for _, oldName in ipairs({ "HamzaVerticalAuraUI", "HamzaVerticalAuraToggle" }) do
-		local old = uiRoot:FindFirstChild(oldName)
+	local auraFolder = resetFolder("HamzaAllAuras_PulsarFolder")
+	local crownFolder = resetFolder("HamzaAllAuras_CrownFolder")
+	local wingsFolder = resetFolder("HamzaAllAuras_WingsFolder")
+	local auraRigs, auraConn = {}, nil
+
+	local function destroyPulsarRig(key)
+		local rig = auraRigs[key]
+		if rig and rig.model then pcall(function() rig.model:Destroy() end) end
+		auraRigs[key] = nil
+	end
+
+	local function destroyAllPulsars()
+		if auraConn then pcall(function() auraConn:Disconnect() end) auraConn = nil end
+		for k in pairs(auraRigs) do destroyPulsarRig(k) end
+	end
+
+	local function createPulsarRig(plr)
+		if antiLagEnabled or not auraState.enabled or not isTargetAuraUser(plr) or not plr or not plr.Character or not auraFolder then return end
+		local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+		if not hrp then return end
+		local key = tostring(plr.UserId)
+		destroyPulsarRig(key)
+
+		local okM, model = pcall(Instance.new, "Model")
+		if not okM or not model then return end
+		model.Name = "Hamza_AllAuras_Pulsar_" .. key
+		model.Parent = auraFolder
+
+		local blackCore = makePart("EventHorizonCore", Enum.PartType.Ball, Vector3.new(1.5, 1.5, 1.5), Color3.fromRGB(1, 1, 3), Enum.Material.SmoothPlastic, 0, model, 0.25)
+		local photonInner = makePart("PhotonInnerRing", Enum.PartType.Ball, Vector3.new(2, 2, 2), Color3.fromRGB(220, 75, 255), Enum.Material.Neon, 0.35, model, 0.3)
+		local photonOuter = makePart("PhotonOuterHalo", Enum.PartType.Ball, Vector3.new(2.6, 2.6, 2.6), Color3.fromRGB(115, 25, 210), Enum.Material.Neon, 0.62, model, 0.2)
+
+		local okL, coreLight = pcall(Instance.new, "PointLight")
+		if okL and coreLight and blackCore then
+			coreLight.Color = Color3.fromRGB(215, 115, 255)
+			coreLight.Range = 36
+			coreLight.Brightness = 8
+			coreLight.Shadows = false
+			coreLight.Parent = blackCore
+		end
+
+		local rings = {}
+		for i = 1, 8 do
+			local baseRadius = 0.55 + (i - 1) * 0.14
+			local arcs, segCount = {}, 24
+			for a = 1, segCount do
+				local angle = (a / segCount) * math.pi * 2
+				local segCol = (a % 6 == 0) and Color3.fromRGB(255, 235, 255) or ((a % 3 == 0) and Color3.fromRGB(255, 95, 165) or ((a % 2 == 0) and Color3.fromRGB(185, 75, 255) or Color3.fromRGB(120, 210, 255)))
+				local seg = makePart("AccretionSeg_" .. i .. "_" .. a, Enum.PartType.Block, Vector3.new(0.2, 0.2, 0.45), segCol, Enum.Material.Neon, 0, model, 0.15)
+				if seg then table.insert(arcs, { part = seg, angle = angle, baseRadius = baseRadius }) end
+			end
+			table.insert(rings, { arcs = arcs, segCount = segCount, baseRadius = baseRadius, speedX = (i % 2 == 0 and 0.62 or -0.72) + i * 0.06, speedY = (i % 3 == 0 and -0.84 or 0.78) - i * 0.05, tiltZ = math.rad((i - 4.5) * 22) })
+		end
+
+		local satellites = {}
+		for s = 1, 12 do
+			local satCol = (s % 3 == 0) and Color3.fromRGB(255, 110, 155) or ((s % 2 == 0) and Color3.fromRGB(230, 165, 255) or Color3.fromRGB(145, 235, 255))
+			local sat = makePart("PlasmaEmber_" .. s, Enum.PartType.Ball, Vector3.new(0.26, 0.26, 0.26), satCol, Enum.Material.Neon, 0, model, 0.25)
+			if sat then table.insert(satellites, { part = sat, phase = (s / 12) * math.pi * 2, dir = (s % 2 == 0) and 1 or -1, orbitBand = 0.78 + (s % 4) * 0.18 }) end
+		end
+
+		local groundDiscInner = makePart("VoidGravityInner", Enum.PartType.Cylinder, Vector3.new(0.14, 3, 3), Color3.fromRGB(215, 95, 255), Enum.Material.Neon, 0.30, model, 0.15)
+		local groundDiscOuter = makePart("VoidGravityOuter", Enum.PartType.Cylinder, Vector3.new(0.10, 4.5, 4.5), Color3.fromRGB(130, 38, 225), Enum.Material.Neon, 0.58, model, 0.1)
+
+		auraRigs[key] = { plr = plr, model = model, blackCore = blackCore, photonInner = photonInner, photonOuter = photonOuter, rings = rings, satellites = satellites, groundDiscInner = groundDiscInner, groundDiscOuter = groundDiscOuter }
+	end
+
+	local function startPulsarLoop()
+		if auraConn then return end
+		auraConn = RunService.RenderStepped:Connect(function()
+			if antiLagEnabled or not auraState.enabled then destroyAllPulsars() return end
+			local t = os.clock()
+			local scaleFactor = math.clamp(auraState.auraSize * 0.68, 1.4, 11.0)
+			local hbRate, orbRate = auraState.heartbeat * 1.75, auraState.orbitalSpeed * 0.52
+			local beat1 = math.max(0, math.sin(t * hbRate)) ^ 6
+			local beat2 = math.max(0, math.sin(t * hbRate - 0.85)) ^ 6 * 0.68
+			local pulse = 1 + (beat1 + beat2) * 0.48
+			local distVal = math.clamp(auraState.distance, 2, 20)
+
+			for key, rig in pairs(auraRigs) do
+				local plr = rig.plr
+				local char = plr and plr.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if not plr or not plr.Parent or not isTargetAuraUser(plr) or not char or not char.Parent or not hrp or not hrp.Parent then
+					destroyPulsarRig(key)
+				else
+					local headPart = char:FindFirstChild("Head")
+					local anchorCFrame = (auraState.positionMode == "HEAD") and ((headPart and headPart.CFrame or (hrp.CFrame * CFrame.new(0, 2.2, 0))) * CFrame.new(0, 1.3 + (distVal - 2) * 0.42, 0)) or (hrp.CFrame * CFrame.new(0, 1.75, 1.65 + (distVal - 2) * 0.45))
+
+					local coreDiam = 0.65 * scaleFactor * pulse
+					if rig.blackCore then rig.blackCore.Size = Vector3.new(coreDiam, coreDiam, coreDiam) rig.blackCore.CFrame = CFrame.new(anchorCFrame.Position) end
+					local innerDiam = coreDiam * (1.32 + math.sin(t * 6.0) * 0.08)
+					if rig.photonInner then rig.photonInner.Size = Vector3.new(innerDiam, innerDiam, innerDiam) rig.photonInner.CFrame = CFrame.new(anchorCFrame.Position) rig.photonInner.Transparency = math.clamp(0.50 - (beat1 + beat2) * 0.25, 0.20, 0.68) end
+					local outerDiam = coreDiam * (1.72 + math.cos(t * 4.5) * 0.12)
+					if rig.photonOuter then rig.photonOuter.Size = Vector3.new(outerDiam, outerDiam, outerDiam) rig.photonOuter.CFrame = CFrame.new(anchorCFrame.Position) end
+
+					for idx, r in ipairs(rig.rings) do
+						local ringRadius = r.baseRadius * scaleFactor * (0.94 + pulse * 0.16 + math.sin(t * 4.6 + idx) * 0.05)
+						local segArcLen = math.max(0.22, (2 * math.pi * ringRadius / r.segCount) * 0.85)
+						local thick = math.clamp(0.05 * scaleFactor, 0.14, 0.42)
+						local rotCF = anchorCFrame * CFrame.Angles(math.rad(t * 110 * r.speedX * orbRate), math.rad(t * 125 * r.speedY * orbRate), r.tiltZ)
+						for _, segInfo in ipairs(r.arcs) do
+							if segInfo.part then
+								segInfo.part.Size = Vector3.new(thick, thick, segArcLen)
+								local localPos = Vector3.new(math.cos(segInfo.angle) * ringRadius, math.sin(segInfo.angle) * ringRadius, 0)
+								local worldPos = rotCF:PointToWorldSpace(localPos)
+								local tangentPos = rotCF:PointToWorldSpace(localPos + Vector3.new(-math.sin(segInfo.angle), math.cos(segInfo.angle), 0) * 0.2)
+								segInfo.part.CFrame = CFrame.lookAt(worldPos, tangentPos)
+							end
+						end
+					end
+
+					for _, satInfo in ipairs(rig.satellites) do
+						if satInfo.part then
+							local satAng = t * 3.1 * orbRate * satInfo.dir + satInfo.phase
+							local satRad = (satInfo.orbitBand * scaleFactor) * (0.95 + math.sin(t * 5.0 + satInfo.phase) * 0.11)
+							local satSz = math.clamp(0.18 * scaleFactor * pulse, 0.18, 0.65)
+							satInfo.part.Size = Vector3.new(satSz, satSz, satSz)
+							satInfo.part.CFrame = CFrame.new(anchorCFrame.Position + Vector3.new(math.cos(satAng) * satRad, math.sin(satAng * 1.7) * satRad * 0.52, math.sin(satAng) * satRad))
+						end
+					end
+
+					local rayParams = RaycastParams.new()
+					rayParams.FilterDescendantsInstances = { char, rig.model }
+					rayParams.FilterType = Enum.RaycastFilterType.Exclude
+					local rayResult = Workspace:Raycast(anchorCFrame.Position + Vector3.new(0, 1, 0), Vector3.new(0, -40, 0), rayParams)
+					local groundY = rayResult and rayResult.Position.Y or (hrp.Position.Y - 3)
+					local discInnerDiam = math.clamp(2.1 * scaleFactor * (0.95 + pulse * 0.08), 2.0, 18.0)
+					local discOuterDiam = math.clamp(3.1 * scaleFactor * (0.96 + (2 - pulse) * 0.08), 2.8, 24.0)
+					if rig.groundDiscInner then rig.groundDiscInner.Size = Vector3.new(0.14, discInnerDiam, discInnerDiam) rig.groundDiscInner.CFrame = CFrame.new(anchorCFrame.X, groundY + 0.08, anchorCFrame.Z) * CFrame.Angles(0, 0, math.rad(90)) end
+					if rig.groundDiscOuter then rig.groundDiscOuter.Size = Vector3.new(0.10, discOuterDiam, discOuterDiam) rig.groundDiscOuter.CFrame = CFrame.new(anchorCFrame.X, groundY + 0.05, anchorCFrame.Z) * CFrame.Angles(0, 0, math.rad(90)) end
+				end
+			end
+		end)
+	end
+
+	local function syncPulsarAuras()
+		if antiLagEnabled or not auraState.enabled then destroyAllPulsars() return end
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if isTargetAuraUser(plr) and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				createPulsarRig(plr)
+			end
+		end
+		startPulsarLoop()
+	end
+	-- 3D ROYAL CROWN
+	local crownModel, crownConn = nil, nil
+	local function destroyCrownRig()
+		if crownConn then pcall(function() crownConn:Disconnect() end) crownConn = nil end
+		if crownModel then pcall(function() crownModel:Destroy() end) crownModel = nil end
+	end
+
+	local function buildCrownRig(char)
+		destroyCrownRig()
+		if antiLagEnabled or not auraState.crownEnabled or not char or not crownFolder then return end
+		local okM, m = pcall(Instance.new, "Model")
+		if not okM or not m then return end
+		m.Name = "Hamza_AllAuras_Crown"
+		m.Parent = crownFolder
+		crownModel = m
+
+		local goldRich, goldHi, ruby = Color3.fromRGB(255, 198, 42), Color3.fromRGB(255, 252, 200), Color3.fromRGB(255, 20, 62)
+		local velvet = Color3.fromRGB(115, 4, 22)
+		local cap = makePart("CrownVelvet", Enum.PartType.Ball, Vector3.new(1, 0.45, 1), velvet, Enum.Material.Fabric, 0, m, 0)
+		local orb = makePart("CrownTopOrb", Enum.PartType.Ball, Vector3.new(0.22, 0.22, 0.22), goldHi, Enum.Material.Neon, 0, m, 0.9)
+
+		local segs, spikes = {}, {}
+		for i = 1, 24 do
+			table.insert(segs, { part = makePart("CrownBand_" .. i, Enum.PartType.Block, Vector3.new(0.14, 0.22, 0.2), goldRich, Enum.Material.Metal, 0, m, 0.9), angle = (i / 24) * math.pi * 2 })
+		end
+		for s = 1, 12 do
+			table.insert(spikes, {
+				spike = makePart("CrownSpike_" .. s, Enum.PartType.Wedge, Vector3.new(0.12, 0.34, 0.14), goldHi, Enum.Material.Metal, 0, m, 0.9),
+				gem = makePart("CrownGem_" .. s, Enum.PartType.Ball, Vector3.new(0.13, 0.13, 0.13), (s % 2 == 0) and ruby or goldHi, Enum.Material.Neon, 0, m, 0.9),
+				angle = (s / 12) * math.pi * 2,
+			})
+		end
+
+		crownConn = RunService.RenderStepped:Connect(function()
+			if antiLagEnabled or not auraState.crownEnabled or not char or not char.Parent then destroyCrownRig() return end
+			local anchor = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
+			if not anchor then return end
+			local t = os.clock()
+			local sc = math.clamp(0.76 + auraState.crownSize * 0.11, 0.85, 2.5)
+			local hOff = 0.86 + (auraState.crownHeight - 2) * 0.14
+			local spd = auraState.crownSpeed * 0.45
+			local baseCF = ((anchor.Name == "Head") and (anchor.CFrame * CFrame.new(0, hOff, 0)) or (anchor.CFrame * CFrame.new(0, 2.5 + hOff, 0))) * CFrame.Angles(0, math.rad(t * 68 * spd), 0)
+			local rad = 0.72 * sc
+
+			if cap then cap.Size = Vector3.new(rad * 1.65, 0.38 * sc, rad * 1.65) cap.CFrame = baseCF * CFrame.new(0, 0.1 * sc, 0) end
+			if orb then orb.Size = Vector3.new(0.22 * sc, 0.22 * sc, 0.22 * sc) orb.CFrame = baseCF * CFrame.new(0, 0.42 * sc, 0) end
+
+			for _, b in ipairs(segs) do
+				if b.part then
+					b.part.Size = Vector3.new(0.14 * sc, 0.22 * sc, math.max(0.08, (2 * math.pi * rad / 24) * 1.08))
+					local lp = Vector3.new(math.cos(b.angle) * rad, 0, math.sin(b.angle) * rad)
+					b.part.CFrame = CFrame.lookAt(baseCF:PointToWorldSpace(lp), baseCF:PointToWorldSpace(lp * 1.35))
+				end
+			end
+			for _, sp in ipairs(spikes) do
+				local dir = Vector3.new(math.cos(sp.angle), 0, math.sin(sp.angle))
+				if sp.spike then
+					sp.spike.Size = Vector3.new(0.12 * sc, 0.34 * sc, 0.14 * sc)
+					sp.spike.CFrame = CFrame.lookAt(baseCF:PointToWorldSpace(dir * rad + Vector3.new(0, 0.26 * sc, 0)), baseCF:PointToWorldSpace(dir * (rad + 0.3) + Vector3.new(0, 0.26 * sc, 0))) * CFrame.Angles(math.rad(-14), 0, 0)
+				end
+				if sp.gem then
+					sp.gem.Size = Vector3.new(0.13 * sc, 0.13 * sc, 0.13 * sc)
+					sp.gem.CFrame = CFrame.new(baseCF:PointToWorldSpace(dir * (rad + 0.04 * sc) + Vector3.new(0, 0.44 * sc, 0)))
+				end
+			end
+		end)
+	end
+
+	-- 3D FLAPPING WINGS
+	local wingModel, wingOwner, wingPieces = nil, nil, {}
+	local function destroyWingsRig()
+		if wingModel then pcall(function() wingModel:Destroy() end) end
+		wingModel, wingOwner, wingPieces = nil, nil, {}
+	end
+	local function armPoint(side, f) return Vector3.new(side * (0.2 + f * 2.8), math.sin(f * math.pi * 0.75) * 1.3, 0) end
+	local function addWingPiece(side, a, b, width, color, tr)
+		local size = Vector3.new(width, 0.08, (b - a).Magnitude)
+		local p = makePart("WingPiece", Enum.PartType.Block, size, color, Enum.Material.Neon, tr, wingModel, 0)
+		if p then table.insert(wingPieces, { part = p, size = size, side = side, center = (a + b) / 2, dir = (b - a).Unit }) end
+	end
+	local function buildWingsRig(char)
+		destroyWingsRig()
+		if not wingsFolder then return end
+		wingOwner = char
+		local okM, m = pcall(Instance.new, "Model")
+		if not okM or not m then return end
+		m.Name = "Hamza_AllAuras_Wings"
+		m.Parent = wingsFolder
+		wingModel = m
+
+		local purple, pink, white = Color3.fromRGB(150, 50, 235), Color3.fromRGB(255, 95, 185), Color3.fromRGB(235, 220, 255)
+		for _, side in ipairs({ -1, 1 }) do
+			for i = 1, 8 do addWingPiece(side, armPoint(side, (i - 1) / 8), armPoint(side, i / 8), 0.18, white, 0) end
+			for i = 1, 14 do
+				local f = (i - 1) / 13
+				local ang = math.rad(-90 + f * 85)
+				local dir = Vector3.new(side * math.cos(ang), math.sin(ang), 0)
+				local root, len = armPoint(side, f), 1.5 + f * 2
+				local back, front = Vector3.new(0, 0, i * 0.012), Vector3.new(0, 0, -0.09)
+				addWingPiece(side, root + back, root + dir * len + back, 0.34, purple:Lerp(pink, f), 0.2)
+				addWingPiece(side, root + front, root + dir * (len * 0.5) + front, 0.28, white:Lerp(purple, f), 0.05)
+			end
+		end
+	end
+
+	RunService.RenderStepped:Connect(function()
+		local char = localPlayer and localPlayer.Character
+		local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
+		if antiLagEnabled or not auraState.enabled or not auraState.wingsEnabled or not torso then
+			if wingModel then destroyWingsRig() end
+			return
+		end
+		if wingOwner ~= char or not wingModel or not wingModel.Parent then buildWingsRig(char) end
+		local flap = math.rad(30 + math.sin(os.clock() * auraState.wingSpeed) * 22)
+		local scale = auraState.wingSize
+		for _, p in ipairs(wingPieces) do
+			if p.part then
+				local cf = torso.CFrame * CFrame.new(p.side * 0.35, 0.3, 0.65) * CFrame.Angles(0, -p.side * flap, 0)
+				local pos = cf:PointToWorldSpace(p.center * scale)
+				p.part.Size = p.size * scale
+				p.part.CFrame = CFrame.lookAt(pos, pos + cf:VectorToWorldSpace(p.dir), cf:VectorToWorldSpace(Vector3.new(0, 0, 1)))
+			end
+		end
+	end)
+
+	env.setAuraEnabled = function(en)
+		auraState.enabled = not not en
+		syncPulsarAuras()
+	end
+	env.setCrownEnabled = function(en)
+		auraState.crownEnabled = not not en
+		if auraState.crownEnabled and localPlayer and localPlayer.Character then buildCrownRig(localPlayer.Character) else destroyCrownRig() end
+	end
+
+	if localPlayer and localPlayer.Character then
+		syncPulsarAuras()
+		if auraState.crownEnabled then buildCrownRig(localPlayer.Character) end
+	end
+	local parentGui = nil
+	if typeof(gethui) == "function" then
+		local ok, h = pcall(gethui)
+		if ok and typeof(h) == "Instance" then parentGui = h end
+	end
+	if not parentGui then
+		local ok, cg = pcall(function() return CoreGui end)
+		parentGui = (ok and cg) or localPlayer:FindFirstChildOfClass("PlayerGui")
+	end
+	if not parentGui then return end
+
+	for _, n in ipairs({ "HamzaAllAurasUI", "HamzaAllAurasToggle" }) do
+		local old = parentGui:FindFirstChild(n)
 		if old then pcall(function() old:Destroy() end) end
 	end
 
-	local BG_DARK = Color3.fromRGB(13, 7, 11)
-	local BG_PANEL = Color3.fromRGB(24, 10, 16)
-	local BG_INPUT = Color3.fromRGB(10, 10, 14)
-	local RED_ACCENT = Color3.fromRGB(224, 34, 54)
-	local RED_DARK = Color3.fromRGB(124, 13, 28)
-	local RED_GLOW = Color3.fromRGB(255, 72, 92)
-	local TEXT_LIGHT = Color3.fromRGB(250, 244, 247)
-	local TEXT_MUTED = Color3.fromRGB(182, 158, 170)
+	local function uiNew(cls, props, par)
+		local ok, inst = pcall(Instance.new, cls)
+		if not ok or not inst then return nil end
+		for k, v in pairs(props) do pcall(function() inst[k] = v end) end
+		if par then pcall(function() inst.Parent = par end) end
+		return inst
+	end
+	local function addRound(inst, r) if inst then uiNew("UICorner", { CornerRadius = UDim.new(0, r or 8) }, inst) end end
+	local function addStroke(inst, col) if inst then uiNew("UIStroke", { Color = col or Color3.fromRGB(124, 13, 28), Thickness = 1.25, Transparency = 0.15 }, inst) end end
+	local function bindTap(btn, fn)
+		if not btn then return end
+		btn.Active = true
+		local function run() if typeof(fn) == "function" then pcall(fn) end end
+		btn.MouseButton1Click:Connect(run)
+		btn.Activated:Connect(run)
+	end
 
-	local screenGui = make("ScreenGui", { Name = "HamzaVerticalAuraUI", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, uiRoot)
-	local toggleGui = make("ScreenGui", { Name = "HamzaVerticalAuraToggle", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, uiRoot)
+	local BG_DARK, BG_PANEL, BG_INPUT = Color3.fromRGB(13, 7, 11), Color3.fromRGB(24, 10, 16), Color3.fromRGB(10, 10, 14)
+	local RED_ACCENT, RED_DARK, RED_GLOW = Color3.fromRGB(224, 34, 54), Color3.fromRGB(124, 13, 28), Color3.fromRGB(255, 72, 92)
+	local TEXT_LIGHT, TEXT_MUTED = Color3.fromRGB(250, 244, 247), Color3.fromRGB(182, 158, 170)
 
-	local openBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(92, 30), Position = UDim2.fromOffset(12, 12), BackgroundColor3 = RED_DARK, Text = "AURA UI", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0, Active = true, Draggable = true }, toggleGui)
-	round(openBtn, 7)
+	local sg = uiNew("ScreenGui", { Name = "HamzaAllAurasUI", ResetOnSpawn = false }, parentGui)
+	local tg = uiNew("ScreenGui", { Name = "HamzaAllAurasToggle", ResetOnSpawn = false }, parentGui)
 
-	local mainFrame = makeCtrl("Frame", { Size = UDim2.fromOffset(390, 310), Position = UDim2.new(0.5, -195, 0.5, -155), BackgroundColor3 = BG_DARK, BorderSizePixel = 0, Active = true, Draggable = true }, screenGui)
-	round(mainFrame, 10)
+	local openBtn = uiNew("TextButton", { Size = UDim2.fromOffset(106, 30), Position = UDim2.fromOffset(12, 12), BackgroundColor3 = RED_DARK, Text = "HAMZA ALL AURAS", Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0, Draggable = true }, tg)
+	addRound(openBtn, 7) addStroke(openBtn)
 
-	local topBar = makeCtrl("Frame", { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 0), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, mainFrame)
-	round(topBar, 10)
-	make("TextLabel", { Size = UDim2.new(1, -80, 1, 0), Position = UDim2.fromOffset(12, 0), BackgroundTransparency = 1, Text = "HAMZA VERTICAL AURA HUB", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = RED_GLOW, ZIndex = 6 }, topBar)
+	local frame = uiNew("Frame", { Size = UDim2.fromOffset(396, 316), Position = UDim2.new(0.5, -198, 0.5, -158), BackgroundColor3 = BG_DARK, BorderSizePixel = 0, Draggable = true }, sg)
+	addRound(frame, 10) addStroke(frame)
 
-	local closeBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(26, 22), Position = UDim2.new(1, -32, 0.5, -11), BackgroundColor3 = RED_ACCENT, Text = "X", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, topBar)
-	round(closeBtn, 6)
+	local top = uiNew("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, frame)
+	addRound(top, 10) addStroke(top)
+	uiNew("TextLabel", { Size = UDim2.new(1, -70, 1, 0), Position = UDim2.fromOffset(12, 0), BackgroundTransparency = 1, Text = "HAMZA ALL AURAS", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 12, TextColor3 = RED_GLOW }, top)
 
-	-- Left Vertical Tab Column
-	local verticalTabCol = makeCtrl("ScrollingFrame", { Size = UDim2.new(0, 102, 1, -42), Position = UDim2.fromOffset(6, 38), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.fromOffset(0, 0) }, mainFrame)
-	round(verticalTabCol, 8)
-	local tabLayout = make("UIListLayout", { Padding = UDim.new(0, 6), FillDirection = Enum.FillDirection.Vertical, HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, verticalTabCol)
-	make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) }, verticalTabCol)
+	local closeBtn = uiNew("TextButton", { Size = UDim2.fromOffset(26, 22), Position = UDim2.new(1, -32, 0.5, -11), BackgroundColor3 = RED_ACCENT, Text = "X", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, top)
+	addRound(closeBtn, 6)
 
-	local contentHolder = makeCtrl("Frame", { Size = UDim2.new(1, -116, 1, -42), Position = UDim2.fromOffset(112, 38), BackgroundColor3 = BG_DARK, BorderSizePixel = 0 }, mainFrame)
-	round(contentHolder, 8)
-	local tabButtons, tabPages = {}, {}
-	local tabOrder = { "PULSAR", "CROWN", "WINGS", "ALL / SYNC" }
+	-- Vertical Tab Column (Left Side)
+	local vCol = uiNew("ScrollingFrame", { Size = UDim2.new(0, 104, 1, -42), Position = UDim2.fromOffset(6, 38), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.fromOffset(0, 0) }, frame)
+	addRound(vCol, 8) addStroke(vCol)
+	uiNew("UIListLayout", { Padding = UDim.new(0, 6), FillDirection = Enum.FillDirection.Vertical, HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, vCol)
+	uiNew("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) }, vCol)
 
-	local function selectVerticalTab(tabName)
-		for name, page in pairs(tabPages) do
-			page.Visible = (name == tabName)
+	local holder = uiNew("Frame", { Size = UDim2.new(1, -118, 1, -42), Position = UDim2.fromOffset(114, 38), BackgroundColor3 = BG_DARK, BorderSizePixel = 0 }, frame)
+	addRound(holder, 8) addStroke(holder)
+
+	local pages, btns = {}, {}
+	local tabs = { "PULSAR", "CROWN", "WINGS", "ALL / SYNC" }
+	for i, name in ipairs(tabs) do
+		local pg = uiNew("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.fromOffset(0, 355), Visible = (i == 1) }, holder)
+		pages[name] = pg
+		local b = uiNew("TextButton", { Size = UDim2.new(1, 0, 0, 36), LayoutOrder = i, BackgroundColor3 = (i == 1) and RED_ACCENT or BG_INPUT, Text = name, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = (i == 1) and TEXT_LIGHT or TEXT_MUTED, BorderSizePixel = 0 }, vCol)
+		addRound(b, 7) addStroke(b)
+		btns[name] = b
+		bindTap(b, function()
+			for k, p in pairs(pages) do p.Visible = (k == name) end
+			for k, tb in pairs(btns) do tb.BackgroundColor3 = (k == name) and RED_ACCENT or BG_INPUT tb.TextColor3 = (k == name) and TEXT_LIGHT or TEXT_MUTED end
+		end)
+	end
+
+	local function addStep(par, y, title, sub, minV, maxV, stepAmt, getFn, setFn)
+		local row = uiNew("Frame", { Size = UDim2.new(1, -10, 0, 48), Position = UDim2.fromOffset(5, y), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, par)
+		addRound(row, 8) addStroke(row)
+		uiNew("TextLabel", { Size = UDim2.new(0.52, -8, 0, 16), Position = UDim2.fromOffset(8, 5), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = TEXT_LIGHT }, row)
+		uiNew("TextLabel", { Size = UDim2.new(0.52, -8, 0, 14), Position = UDim2.fromOffset(8, 25), BackgroundTransparency = 1, Text = sub, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamMedium, TextSize = 8, TextColor3 = TEXT_MUTED }, row)
+		local mBtn = uiNew("TextButton", { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -106, 0.5, -14), BackgroundColor3 = BG_INPUT, Text = "-", Font = Enum.Font.GothamBlack, TextSize = 15, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, row)
+		local box = uiNew("TextBox", { Size = UDim2.fromOffset(40, 28), Position = UDim2.new(1, -72, 0.5, -14), BackgroundColor3 = BG_INPUT, Text = tostring(getFn()), Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = RED_GLOW, ClearTextOnFocus = false, BorderSizePixel = 0 }, row)
+		local pBtn = uiNew("TextButton", { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -28, 0.5, -14), BackgroundColor3 = BG_INPUT, Text = "+", Font = Enum.Font.GothamBlack, TextSize = 15, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, row)
+		addRound(mBtn, 6) addRound(box, 6) addRound(pBtn, 6)
+		local function setNum(v)
+			local n = tonumber(v)
+			local c = not n and getFn() or math.clamp(n, minV, maxV)
+			c = (stepAmt >= 1) and math.floor(c + 0.5) or (math.floor(c * 100 + 0.5) / 100)
+			setFn(c) box.Text = tostring(c)
 		end
-		for name, btn in pairs(tabButtons) do
-			local active = (name == tabName)
-			btn.BackgroundColor3 = active and RED_ACCENT or BG_INPUT
-			btn.TextColor3 = active and Color3.new(1, 1, 1) or TEXT_MUTED
-		end
+		bindTap(mBtn, function() setNum(getFn() - stepAmt) end)
+		bindTap(pBtn, function() setNum(getFn() + stepAmt) end)
+		box.FocusLost:Connect(function() setNum(box.Text) end)
 	end
 
-	for idx, name in ipairs(tabOrder) do
-		local page = makeCtrl("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.fromOffset(0, 360), Visible = (idx == 1) }, contentHolder)
-		tabPages[name] = page
-
-		local btn = makeCtrl("TextButton", { Size = UDim2.new(1, 0, 0, 36), LayoutOrder = idx, BackgroundColor3 = (idx == 1) and RED_ACCENT or BG_INPUT, Text = name, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = (idx == 1) and Color3.new(1, 1, 1) or TEXT_MUTED, BorderSizePixel = 0 }, verticalTabCol)
-		round(btn, 7)
-		tabButtons[name] = btn
-		onTap(btn, function() selectVerticalTab(name) end)
-	end
-
-	local function makeVertStepper(parent, yPos, title, sub, minV, maxV, stepAmt, getFn, setFn)
-		local row = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 48), Position = UDim2.fromOffset(5, yPos), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, parent)
-		round(row, 8)
-		make("TextLabel", { Size = UDim2.new(0.52, -8, 0, 16), Position = UDim2.fromOffset(8, 5), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = TEXT_LIGHT, ZIndex = 6 }, row)
-		make("TextLabel", { Size = UDim2.new(0.52, -8, 0, 14), Position = UDim2.fromOffset(8, 25), BackgroundTransparency = 1, Text = sub, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamMedium, TextSize = 8, TextColor3 = TEXT_MUTED, ZIndex = 6 }, row)
-
-		local minusBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -106, 0.5, -14), BackgroundColor3 = BG_INPUT, Text = "-", Font = Enum.Font.GothamBlack, TextSize = 15, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, row)
-		round(minusBtn, 6)
-
-		local valBox = makeCtrl("TextBox", { Size = UDim2.fromOffset(40, 28), Position = UDim2.new(1, -72, 0.5, -14), BackgroundColor3 = BG_INPUT, Text = tostring(getFn()), Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = RED_GLOW, ClearTextOnFocus = false, BorderSizePixel = 0 }, row)
-		round(valBox, 6)
-
-		local plusBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -28, 0.5, -14), BackgroundColor3 = BG_INPUT, Text = "+", Font = Enum.Font.GothamBlack, TextSize = 15, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, row)
-		round(plusBtn, 6)
-
-		local function applyVal(v)
-			local num = tonumber(v)
-			local clamped = not num and getFn() or math.clamp(num, minV, maxV)
-			if stepAmt >= 1 then clamped = math.floor(clamped + 0.5) else clamped = math.floor(clamped * 100 + 0.5) / 100 end
-			setFn(clamped)
-			valBox.Text = tostring(clamped)
-		end
-
-		onTap(minusBtn, function() applyVal(getFn() - stepAmt) end)
-		onTap(plusBtn, function() applyVal(getFn() + stepAmt) end)
-		valBox.FocusLost:Connect(function() applyVal(valBox.Text) end)
-		return valBox
-	end
-	-- 1) PULSAR TAB
+	-- PULSAR TAB
 	do
-		local pPage = tabPages["PULSAR"]
-		pPage.CanvasSize = UDim2.fromOffset(0, 345)
-		local topCard = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, pPage)
-		round(topCard, 8)
-		make("TextLabel", { Size = UDim2.new(0.6, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "3D PULSAR AURA", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_LIGHT, ZIndex = 6 }, topCard)
-		local pBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -82, 0.5, -13), BackgroundColor3 = auraState.enabled and RED_ACCENT or BG_INPUT, Text = auraState.enabled and "ON" or "OFF", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, topCard)
-		round(pBtn, 6)
-		onTap(pBtn, function()
-			auraState.enabled = not auraState.enabled
-			if typeof(setAuraEnabled) == "function" then setAuraEnabled(auraState.enabled) end
-			pBtn.Text = auraState.enabled and "ON" or "OFF"
-			pBtn.BackgroundColor3 = auraState.enabled and RED_ACCENT or BG_INPUT
-		end)
-
-		makeVertStepper(pPage, 50, "SPEED", "Range: 2 - 15", 2, 15, 1, function() return auraState.orbitalSpeed end, function(v) auraState.orbitalSpeed = v end)
-		makeVertStepper(pPage, 103, "HEARTBEAT", "Range: 2 - 15", 2, 15, 1, function() return auraState.heartbeat end, function(v) auraState.heartbeat = v end)
-		makeVertStepper(pPage, 156, "AURA SIZE", "Range: 2 - 15", 2, 15, 1, function() return auraState.auraSize end, function(v) auraState.auraSize = v end)
-		makeVertStepper(pPage, 209, "CLOSE / FAR", "Range: 2 - 20", 2, 20, 1, function() return auraState.distance end, function(v) auraState.distance = v end)
-
-		local posCard = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 42), Position = UDim2.fromOffset(5, 262), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, pPage)
-		round(posCard, 8)
-		make("TextLabel", { Size = UDim2.new(0.45, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "POSITION", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = TEXT_LIGHT, ZIndex = 6 }, posCard)
-		local posBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(118, 28), Position = UDim2.new(1, -124, 0.5, -14), BackgroundColor3 = RED_DARK, Text = (auraState.positionMode == "HEAD") and "HEAD (UPAR)" or "BACKWARD", Font = Enum.Font.GothamBlack, TextSize = 9, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, posCard)
-		round(posBtn, 6)
-		onTap(posBtn, function()
-			auraState.positionMode = (auraState.positionMode == "BACKWARD") and "HEAD" or "BACKWARD"
-			posBtn.Text = (auraState.positionMode == "HEAD") and "HEAD (UPAR)" or "BACKWARD"
-		end)
+		local pPage = pages["PULSAR"]
+		local tCard = uiNew("Frame", { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, pPage)
+		addRound(tCard, 8) addStroke(tCard)
+		uiNew("TextLabel", { Size = UDim2.new(0.6, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "3D PULSAR AURA", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_LIGHT }, tCard)
+		local tBtn = uiNew("TextButton", { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -82, 0.5, -13), BackgroundColor3 = auraState.enabled and RED_ACCENT or BG_INPUT, Text = auraState.enabled and "ON" or "OFF", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, tCard)
+		addRound(tBtn, 6)
+		bindTap(tBtn, function() env.setAuraEnabled(not auraState.enabled) tBtn.Text = auraState.enabled and "ON" or "OFF" tBtn.BackgroundColor3 = auraState.enabled and RED_ACCENT or BG_INPUT end)
+		addStep(pPage, 50, "SPEED", "Range: 2 - 15", 2, 15, 1, function() return auraState.orbitalSpeed end, function(v) auraState.orbitalSpeed = v end)
+		addStep(pPage, 103, "HEARTBEAT", "Range: 2 - 15", 2, 15, 1, function() return auraState.heartbeat end, function(v) auraState.heartbeat = v end)
+		addStep(pPage, 156, "AURA SIZE", "Range: 2 - 15", 2, 15, 1, function() return auraState.auraSize end, function(v) auraState.auraSize = v end)
+		addStep(pPage, 209, "CLOSE / FAR", "Range: 2 - 20", 2, 20, 1, function() return auraState.distance end, function(v) auraState.distance = v end)
+		local posCard = uiNew("Frame", { Size = UDim2.new(1, -10, 0, 42), Position = UDim2.fromOffset(5, 262), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, pPage)
+		addRound(posCard, 8) addStroke(posCard)
+		uiNew("TextLabel", { Size = UDim2.new(0.45, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "POSITION", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = TEXT_LIGHT }, posCard)
+		local posBtn = uiNew("TextButton", { Size = UDim2.fromOffset(118, 28), Position = UDim2.new(1, -124, 0.5, -14), BackgroundColor3 = RED_DARK, Text = (auraState.positionMode == "HEAD") and "HEAD (UPAR)" or "BACKWARD", Font = Enum.Font.GothamBlack, TextSize = 9, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, posCard)
+		addRound(posBtn, 6)
+		bindTap(posBtn, function() auraState.positionMode = (auraState.positionMode == "BACKWARD") and "HEAD" or "BACKWARD" posBtn.Text = (auraState.positionMode == "HEAD") and "HEAD (UPAR)" or "BACKWARD" end)
 	end
 
-	-- 2) CROWN TAB
+	-- CROWN TAB
 	do
-		local cPage = tabPages["CROWN"]
-		cPage.CanvasSize = UDim2.fromOffset(0, 225)
-		local topCard = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, cPage)
-		round(topCard, 8)
-		make("TextLabel", { Size = UDim2.new(0.6, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "👑 3D ROYAL CROWN", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Color3.fromRGB(255, 224, 115), ZIndex = 6 }, topCard)
-		local cBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -82, 0.5, -13), BackgroundColor3 = auraState.crownEnabled and RED_ACCENT or BG_INPUT, Text = auraState.crownEnabled and "ON" or "OFF", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, topCard)
-		round(cBtn, 6)
-		onTap(cBtn, function()
-			auraState.crownEnabled = not auraState.crownEnabled
-			if typeof(setCrownEnabled) == "function" then setCrownEnabled(auraState.crownEnabled) end
-			cBtn.Text = auraState.crownEnabled and "ON" or "OFF"
-			cBtn.BackgroundColor3 = auraState.crownEnabled and RED_ACCENT or BG_INPUT
-		end)
-
-		makeVertStepper(cPage, 50, "CROWN SPEED", "Range: 2 - 15", 2, 15, 1, function() return auraState.crownSpeed end, function(v) auraState.crownSpeed = v end)
-		makeVertStepper(cPage, 103, "CROWN SIZE", "Range: 2 - 15", 2, 15, 1, function() return auraState.crownSize end, function(v) auraState.crownSize = v end)
-		makeVertStepper(cPage, 156, "CROWN HEIGHT", "Range: 2 - 15", 2, 15, 1, function() return auraState.crownHeight end, function(v) auraState.crownHeight = v end)
+		local cPage = pages["CROWN"]
+		local tCard = uiNew("Frame", { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, cPage)
+		addRound(tCard, 8) addStroke(tCard)
+		uiNew("TextLabel", { Size = UDim2.new(0.6, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "👑 3D ROYAL CROWN", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Color3.fromRGB(255, 224, 115) }, tCard)
+		local cBtn = uiNew("TextButton", { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -82, 0.5, -13), BackgroundColor3 = auraState.crownEnabled and RED_ACCENT or BG_INPUT, Text = auraState.crownEnabled and "ON" or "OFF", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, tCard)
+		addRound(cBtn, 6)
+		bindTap(cBtn, function() env.setCrownEnabled(not auraState.crownEnabled) cBtn.Text = auraState.crownEnabled and "ON" or "OFF" cBtn.BackgroundColor3 = auraState.crownEnabled and RED_ACCENT or BG_INPUT end)
+		addStep(cPage, 50, "CROWN SPEED", "Range: 2 - 15", 2, 15, 1, function() return auraState.crownSpeed end, function(v) auraState.crownSpeed = v end)
+		addStep(cPage, 103, "CROWN SIZE", "Range: 2 - 15", 2, 15, 1, function() return auraState.crownSize end, function(v) auraState.crownSize = v end)
+		addStep(cPage, 156, "CROWN HEIGHT", "Range: 2 - 15", 2, 15, 1, function() return auraState.crownHeight end, function(v) auraState.crownHeight = v end)
 	end
 
-	-- 3) WINGS TAB
+	-- WINGS TAB
 	do
-		local wPage = tabPages["WINGS"]
-		wPage.CanvasSize = UDim2.fromOffset(0, 170)
-		local topCard = makeCtrl("Frame", { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, wPage)
-		round(topCard, 8)
-		make("TextLabel", { Size = UDim2.new(0.6, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "🦋 3D FLAPPING WINGS", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Color3.fromRGB(235, 160, 255), ZIndex = 6 }, topCard)
-		local wBtn = makeCtrl("TextButton", { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -82, 0.5, -13), BackgroundColor3 = auraState.wingsEnabled and RED_ACCENT or BG_INPUT, Text = auraState.wingsEnabled and "ON" or "OFF", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, topCard)
-		round(wBtn, 6)
-		onTap(wBtn, function()
-			auraState.wingsEnabled = not auraState.wingsEnabled
-			wBtn.Text = auraState.wingsEnabled and "ON" or "OFF"
-			wBtn.BackgroundColor3 = auraState.wingsEnabled and RED_ACCENT or BG_INPUT
-		end)
-
-		makeVertStepper(wPage, 50, "FLAP SPEED", "Range: 1 - 12", 1, 12, 1, function() return auraState.wingSpeed end, function(v) auraState.wingSpeed = v end)
-		makeVertStepper(wPage, 103, "WING SIZE", "Range: 0.5 - 2.5", 0.5, 2.5, 0.1, function() return auraState.wingSize end, function(v) auraState.wingSize = v end)
+		local wPage = pages["WINGS"]
+		local tCard = uiNew("Frame", { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = BG_PANEL, BorderSizePixel = 0 }, wPage)
+		addRound(tCard, 8) addStroke(tCard)
+		uiNew("TextLabel", { Size = UDim2.new(0.6, -8, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "🦋 3D FLAPPING WINGS", TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = Color3.fromRGB(235, 160, 255) }, tCard)
+		local wBtn = uiNew("TextButton", { Size = UDim2.fromOffset(74, 26), Position = UDim2.new(1, -82, 0.5, -13), BackgroundColor3 = auraState.wingsEnabled and RED_ACCENT or BG_INPUT, Text = auraState.wingsEnabled and "ON" or "OFF", Font = Enum.Font.GothamBlack, TextSize = 11, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, tCard)
+		addRound(wBtn, 6)
+		bindTap(wBtn, function() auraState.wingsEnabled = not auraState.wingsEnabled wBtn.Text = auraState.wingsEnabled and "ON" or "OFF" wBtn.BackgroundColor3 = auraState.wingsEnabled and RED_ACCENT or BG_INPUT end)
+		addStep(wPage, 50, "FLAP SPEED", "Range: 1 - 12", 1, 12, 1, function() return auraState.wingSpeed end, function(v) auraState.wingSpeed = v end)
+		addStep(wPage, 103, "WING SIZE", "Range: 0.5 - 2.5", 0.5, 2.5, 0.1, function() return auraState.wingSize end, function(v) auraState.wingSize = v end)
 	end
-	-- 4) ALL / SYNC TAB
+
+	-- ALL / SYNC TAB
 	do
-		local aPage = tabPages["ALL / SYNC"]
-		aPage.CanvasSize = UDim2.fromOffset(0, 160)
-
-		local allOnBtn = makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 38), Position = UDim2.fromOffset(5, 6), BackgroundColor3 = RED_ACCENT, Text = "ENABLE ALL (PULSAR + CROWN + WINGS)", Font = Enum.Font.GothamBlack, TextSize = 9, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, aPage)
-		round(allOnBtn, 7)
-
-		local allOffBtn = makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 38), Position = UDim2.fromOffset(5, 50), BackgroundColor3 = BG_PANEL, Text = "DISABLE ALL AURAS", Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_MUTED, BorderSizePixel = 0 }, aPage)
-		round(allOffBtn, 7)
-
-		local lagBtn = makeCtrl("TextButton", { Size = UDim2.new(1, -10, 0, 38), Position = UDim2.fromOffset(5, 94), BackgroundColor3 = BG_PANEL, Text = "ANTI-LAG MODE: OFF", Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, aPage)
-		round(lagBtn, 7)
-
-		onTap(allOnBtn, function()
-			auraState.enabled = true
-			auraState.crownEnabled = true
-			auraState.wingsEnabled = true
-			if typeof(setAuraEnabled) == "function" then setAuraEnabled(true) end
-			if typeof(setCrownEnabled) == "function" then setCrownEnabled(true) end
-		end)
-
-		onTap(allOffBtn, function()
-			auraState.enabled = false
-			auraState.crownEnabled = false
-			auraState.wingsEnabled = false
-			if typeof(setAuraEnabled) == "function" then setAuraEnabled(false) end
-			if typeof(setCrownEnabled) == "function" then setCrownEnabled(false) end
-		end)
-
-		onTap(lagBtn, function()
-			antiLagEnabled = not antiLagEnabled
-			lagBtn.Text = antiLagEnabled and "ANTI-LAG MODE: ON" or "ANTI-LAG MODE: OFF"
-			lagBtn.BackgroundColor3 = antiLagEnabled and RED_ACCENT or BG_PANEL
-		end)
+		local aPage = pages["ALL / SYNC"]
+		local onAll = uiNew("TextButton", { Size = UDim2.new(1, -10, 0, 38), Position = UDim2.fromOffset(5, 6), BackgroundColor3 = RED_ACCENT, Text = "ENABLE ALL AURAS", Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, aPage)
+		local offAll = uiNew("TextButton", { Size = UDim2.new(1, -10, 0, 38), Position = UDim2.fromOffset(5, 50), BackgroundColor3 = BG_PANEL, Text = "DISABLE ALL AURAS", Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_MUTED, BorderSizePixel = 0 }, aPage)
+		local lagB = uiNew("TextButton", { Size = UDim2.new(1, -10, 0, 38), Position = UDim2.fromOffset(5, 94), BackgroundColor3 = BG_PANEL, Text = "ANTI-LAG MODE: OFF", Font = Enum.Font.GothamBlack, TextSize = 10, TextColor3 = TEXT_LIGHT, BorderSizePixel = 0 }, aPage)
+		addRound(onAll, 7) addStroke(onAll) addRound(offAll, 7) addStroke(offAll) addRound(lagB, 7) addStroke(lagB)
+		bindTap(onAll, function() auraState.wingsEnabled = true env.setAuraEnabled(true) env.setCrownEnabled(true) end)
+		bindTap(offAll, function() auraState.wingsEnabled = false env.setAuraEnabled(false) env.setCrownEnabled(false) end)
+		bindTap(lagB, function() antiLagEnabled = not antiLagEnabled lagB.Text = antiLagEnabled and "ANTI-LAG MODE: ON" or "ANTI-LAG MODE: OFF" lagB.BackgroundColor3 = antiLagEnabled and RED_ACCENT or BG_PANEL end)
 	end
 
-	local visibleState = true
-	local function togglePanel(forceVis)
-		visibleState = (forceVis ~= nil) and forceVis or (not visibleState)
-		mainFrame.Visible = visibleState
-		openBtn.Text = visibleState and "HIDE UI" or "AURA UI"
-	end
-	onTap(openBtn, function() togglePanel() end)
-	onTap(closeBtn, function() togglePanel(false) end)
+	local vis = true
+	local function setVis(v) vis = (v ~= nil) and v or (not vis) frame.Visible = vis openBtn.Text = vis and "HIDE UI" or "HAMZA ALL AURAS" end
+	bindTap(openBtn, function() setVis() end)
+	bindTap(closeBtn, function() setVis(false) end)
 end
